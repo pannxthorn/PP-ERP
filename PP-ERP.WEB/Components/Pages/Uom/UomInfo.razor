@@ -1,0 +1,195 @@
+@page "/uom/create"
+@page "/uom/{Id}"
+@page "/uom/{Id}/edit"
+
+@using PP_ERP.DTO.Uom
+@using PP_ERP.DTO.Enums
+@using PP_ERP.WEB.Services.Uom
+@using PP_ERP.WEB.Services.Ui
+@using Syncfusion.Blazor.Buttons
+@using Syncfusion.Blazor.DropDowns
+@inject NavigationManager Navigation
+@inject ToastService Toast
+@inject ConfirmService Confirm
+@inject UomService UomService
+
+<InfoPage Title="@_getTitle()"
+          Breadcrumb="Master Data > Unit of Measure > ข้อมูลหน่วยนับ"
+          Mode="@CurrentMode"
+          InfoLabel="Code#"
+          InfoValue="@Model.UOM_CODE"
+          IsLoading="@IsLoading"
+          OnSaveAsync="_handleSave"
+          TrackModel="@Model"
+          OnEdit="_handleEdit"
+          OnDelete="_handleDelete"
+          OnBack="_handleBack">
+
+    <ChildContent>
+        <InfoSection Title="ทั่วไป">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="pp-field @_errors.Css("UOM_CODE")">
+                        <label class="form-label">UOM Code <span class="text-danger">*</span></label>
+                        <SfTextBox @bind-Value="Model.UOM_CODE" Readonly="@IsReadOnly" />
+                    </div>
+                    <FieldError Errors="_errors" Key="UOM_CODE" />
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field @_errors.Css("UOM_NAME")">
+                        <label class="form-label">UOM Name <span class="text-danger">*</span></label>
+                        <SfTextBox @bind-Value="Model.UOM_NAME" Readonly="@IsReadOnly" />
+                    </div>
+                    <FieldError Errors="_errors" Key="UOM_NAME" />
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">UOM Name (EN)</label>
+                        <SfTextBox @bind-Value="Model.UOM_NAME_ENG" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="pp-field">
+                        <label class="form-label">Comment</label>
+                        <SfTextBox @bind-Value="Model.COMMENTS" Readonly="@IsReadOnly" Multiline="true" />
+                    </div>
+                </div>
+            </div>
+        </InfoSection>
+    </ChildContent>
+
+    <StatusContent>
+        <SfCheckBox Label="" TChecked="bool"
+                    Checked="@Model.IS_ACTIVE"
+                    CheckedChanged="@((bool val) => Model.IS_ACTIVE = val)"
+                    Disabled="@IsReadOnly" />
+    </StatusContent>
+
+</InfoPage>
+
+@code
+{
+    [Parameter] public string? Id { get; set; }
+
+    private PARAM_UOM_DTO Model { get; set; } = new();
+    private PageMode CurrentMode { get; set; }
+    private bool IsLoading { get; set; } = false;
+    private readonly FormErrors _errors = new();
+    private bool IsReadOnly => CurrentMode == PageMode.View;
+
+    private string _getTitle()
+    {
+        return CurrentMode switch
+        {
+            PageMode.Create => "เพิ่มข้อมูลหน่วยนับ",
+            PageMode.Edit => "แก้ไขข้อมูลหน่วยนับ",
+            _ => "ข้อมูลหน่วยนับ"
+        };
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        _errors.Clear();
+
+        await _loadLookups();
+
+        if (string.IsNullOrEmpty(Id))
+        {
+            CurrentMode = PageMode.Create;
+            Model = new PARAM_UOM_DTO { IS_ACTIVE = true };
+        }
+        else if (uri.AbsolutePath.EndsWith("/edit", StringComparison.OrdinalIgnoreCase))
+        {
+            CurrentMode = PageMode.Edit;
+            await _load();
+        }
+        else
+        {
+            CurrentMode = PageMode.View;
+            await _load();
+        }
+    }
+
+    private async Task _loadLookups()
+    {
+        await Task.CompletedTask;
+    }
+
+    private async Task _load()
+    {
+        if (!int.TryParse(Id, out var id)) return;
+
+        IsLoading = true;
+        var response = await UomService.GetUomById(id);
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            var data = response.DATA;
+            Model = new PARAM_UOM_DTO
+            {
+                UOM_ID = data.UOM_ID,
+                UOM_CODE = data.UOM_CODE,
+                UOM_NAME = data.UOM_NAME,
+                UOM_NAME_ENG = data.UOM_NAME_ENG,
+                COMMENTS = data.COMMENTS,
+                IS_ACTIVE = data.IS_ACTIVE
+            };
+        }
+        IsLoading = false;
+    }
+
+    private async Task<bool> _handleSave()
+    {
+        _errors.Clear();
+        _errors.Require("UOM_CODE", Model.UOM_CODE, "UOM Code");
+        _errors.Require("UOM_NAME", Model.UOM_NAME, "UOM Name");
+        if (_errors.Any)
+        {
+            Toast.Error("ยังบันทึกไม่ได้", "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");
+            return false;
+        }
+
+        var isCreate = CurrentMode == PageMode.Create;
+        int.TryParse(Id, out var id);
+        var response = isCreate
+            ? await UomService.CreateUom(Model)
+            : await UomService.UpdateUom(id, Model);
+
+        if (response.IS_SUCCESS)
+        {
+            Toast.Success(isCreate ? "เพิ่มหน่วยนับแล้ว" : "บันทึกการแก้ไขแล้ว", Model.UOM_NAME);
+            Navigation.NavigateTo("/uom");
+            return true;
+        }
+
+        Toast.Error("บันทึกไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        return false;
+    }
+
+    private void _handleEdit()
+    {
+        CurrentMode = PageMode.Edit;
+    }
+
+    private async Task _handleDelete()
+    {
+        if (!int.TryParse(Id, out var id)) return;
+
+        if (!await Confirm.ConfirmDeleteAsync(Model.UOM_NAME)) return;
+
+        var response = await UomService.DeleteUom(id);
+        if (response.IS_SUCCESS)
+        {
+            Toast.Success("ลบแล้ว", Model.UOM_NAME);
+            Navigation.NavigateTo("/uom");
+            return;
+        }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
+    }
+
+    private void _handleBack()
+    {
+        Navigation.NavigateTo("/uom");
+    }
+}

@@ -27,13 +27,14 @@ No test project exists yet.
 
 Clean Architecture .NET 8 solution with 6 projects across 4 layers:
 
-**Domain** (`PP-ERP.Domain`) — Entities only, no dependencies. Entities use UPPERCASE naming (COMPANY, BRANCH, SYS_USER, FLEX, FLEX_ITEM, VENDOR, PURCHASE_ORDER) with common audit fields: `CREATED_BY_ID`, `CREATED_DATE`, `LAST_UPDATE_ID`, `LAST_UPDATE_DATE`, `IS_ACTIVE`, `IS_DELETE`, `ROW_UN` (GUID).
+**Domain** (`PP-ERP.Domain`) — Entities only, no dependencies. Entities use UPPERCASE naming (COMPANY, BRANCH, SYS_USER, FLEX, FLEX_ITEM, VENDOR, CUSTOMER, UOM, PAYMENT_TERM, PRODUCT, PURCHASE_ORDER) with common audit fields: `CREATED_BY_ID`, `CREATED_DATE`, `LAST_UPDATE_ID`, `LAST_UPDATE_DATE`, `IS_ACTIVE`, `IS_DELETE`, `ROW_UN` (GUID).
 
-> **In-progress:** VENDOR and PURCHASE_ORDER have domain entities and EF configs but are **not yet wired up** — no DTOs, no IUnitOfWork repository properties, no MediatR handlers, no API controllers, and no WEB pages.
+> **Master Data:** VENDOR, CUSTOMER, UOM, PAYMENT_TERM, PRODUCT have DTOs, UoW repos (`Vendor`, `Customer`, `Uom`, `PaymentTerm`, `Product`), MediatR handlers and API controllers (`api/vendor`, `api/customer`, `api/uom`, `api/paymentterm`, `api/product`, each with `[RequirePermission]`) and WEB pages (`/vendor`, `/customer`, `/product`, `/uom`, `/payment-term`, menu group "Master Data"). Each entity has a `{Entity}Helper` (Projection, ValidateAsync, Apply, EnsureCanDeleteAsync). Codes are unique among non-deleted rows (filtered unique index + `ConflictException`); GetAll takes `?includeInactive=true`; GetById returns inactive rows too. Deleting a UOM/Payment Term that is still used returns 409.
+> **In-progress:** PURCHASE_ORDER has a domain entity and EF config but is **not yet wired up**.
 
 **Application** (`PP-ERP.Application`) — Business logic via MediatR v13 (CQRS pattern). Contains:
 - `Repositories/IRepositories.cs` — Generic repository interface with async CRUD, predicate queries, includes, AsNoTracking, AsSplitQuery support
-- `UnitOfWork/IUnitOfWork.cs` — Exposes typed repository properties (`Company`, `Branch`, `Flex`, `FlexItem`, `User`, `Role`, `RolePermission`, `UserRole`) plus transaction management
+- `UnitOfWork/IUnitOfWork.cs` — Exposes typed repository properties (`Company`, `Branch`, `Flex`, `FlexItem`, `User`, `Role`, `RolePermission`, `UserRole`, `Vendor`, `Customer`, `Uom`, `PaymentTerm`, `Product`) plus transaction management
 - `Organization/{Entity}/Queries|Commands/` — MediatR handlers organized by domain area then by operation type
 - `Interfaces/IBlobStorageService.cs` — File storage abstraction (upload/delete/list, public & private containers, CDN support)
 - `Interfaces/IDocumentNumberService.cs` — Auto document numbers (`GenerateAsync(companyId, branchId, documentType, documentDate, userId)`), implemented in Infrastructure with a row-locked (`UPDLOCK, HOLDLOCK`) counter in `DOCUMENT_RUNNING` keyed by company/branch/type/period. Call it inside `IUnitOfWork.ExecuteInTransactionAsync` so the number is reserved with the document. Format tokens: `{PREFIX} {BRANCH} {YYYY} {YY} {BYYYY} {BYY} {MM} {DD} {RUNNING}`; default `{PREFIX}{YY}{MM}-{RUNNING}`, 4 digits, monthly reset

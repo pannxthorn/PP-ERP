@@ -1,0 +1,88 @@
+@page "/product"
+@using PP_ERP.DTO.Product
+@using PP_ERP.WEB.Services.Product
+@using PP_ERP.WEB.Services.Ui
+@inject ProductService ProductService
+@inject ToastService Toast
+
+<ListPage TValue="RESULT_PRODUCT_DTO"
+          DataSource="@DataSource"
+          Title="Product"
+          Breadcrumb="Master Data > Product"
+          CreateUrl="/product/create"
+          IsLoading="@IsLoading"
+          ViewUrl="@(x => $"/product/{x.PRODUCT_ID}")"
+          EditUrl="@(x => $"/product/{x.PRODUCT_ID}/edit")"
+          ItemName="@(x => x.PRODUCT_NAME)"
+          OnDelete="@((RESULT_PRODUCT_DTO x) => _handleDelete(x))">
+    <Columns>
+        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.PRODUCT_CODE)" HeaderText="Code" Width="130"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.PRODUCT_NAME)" HeaderText="Product Name" Width="260">
+            <Template>
+                @{
+                    var item = (context as RESULT_PRODUCT_DTO);
+                    if (item != null)
+                    {
+                        <a class="pp-link" href="/product/@item.PRODUCT_ID">@item.PRODUCT_NAME</a>
+                    }
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.UOM_NAME)" HeaderText="Unit" Width="100"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.SALE_PRICE)" HeaderText="Sale Price" Width="130" Format="N2" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Right"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.PURCHASE_PRICE)" HeaderText="Purchase Price" Width="140" Format="N2" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Right"></GridColumn>
+        <GridColumn HeaderText="Stock" Width="100" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+            <Template>
+                @{
+                    var item = (context as RESULT_PRODUCT_DTO);
+                    if (item != null && item.IS_STOCK_ITEM)
+                    {
+                        <span class="pp-badge pp-badge-teal">ตัดสต็อก</span>
+                    }
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn HeaderText="Status" Width="110" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+            <Template>
+                @{
+                    var item = (context as RESULT_PRODUCT_DTO);
+                    if (item != null)
+                    {
+                        <span class="pp-badge @(item.IS_ACTIVE ? "pp-badge-success" : "pp-badge-danger")">@(item.IS_ACTIVE ? "Active" : "Inactive")</span>
+                    }
+                }
+            </Template>
+        </GridColumn>
+    </Columns>
+</ListPage>
+
+@code
+{
+    public List<RESULT_PRODUCT_DTO> DataSource { get; set; } = new();
+    public bool IsLoading { get; set; } = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = true;
+        // แสดงรายการที่ปิดใช้งานด้วย เพื่อให้เปิดกลับมาใช้ได้
+        var response = await ProductService.GetAllProduct(includeInactive: true);
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            DataSource = response.DATA;
+        }
+        IsLoading = false;
+    }
+
+    private async Task _handleDelete(RESULT_PRODUCT_DTO item)
+    {
+        var response = await ProductService.DeleteProduct(item.PRODUCT_ID);
+        if (response.IS_SUCCESS)
+        {
+            DataSource = DataSource.Where(x => x.PRODUCT_ID != item.PRODUCT_ID).ToList();
+            Toast.Success("ลบแล้ว", item.PRODUCT_NAME);
+            return;
+        }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
+    }
+}

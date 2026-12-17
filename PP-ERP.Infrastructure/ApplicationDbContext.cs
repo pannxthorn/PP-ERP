@@ -25,6 +25,10 @@ namespace PP_ERP.Infrastructure
         public DbSet<ROLE> ROLE { get; set; }
         public DbSet<ROLE_PERMISSION> ROLE_PERMISSION { get; set; }
         public DbSet<USER_ROLE> USER_ROLE { get; set; }
+        public DbSet<CUSTOMER> CUSTOMER { get; set; }
+        public DbSet<UOM> UOM { get; set; }
+        public DbSet<PAYMENT_TERM> PAYMENT_TERM { get; set; }
+        public DbSet<PRODUCT> PRODUCT { get; set; }
 
         #endregion [Entities]
 

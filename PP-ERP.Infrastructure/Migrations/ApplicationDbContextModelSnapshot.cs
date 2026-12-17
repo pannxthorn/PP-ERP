@@ -178,6 +178,108 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.ToTable("COMPANY", (string)null);
                 });
 
+            modelBuilder.Entity("PP_ERP.Domain.Entities.CUSTOMER", b =>
+                {
+                    b.Property<int>("CUSTOMER_ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CUSTOMER_ID"));
+
+                    b.Property<string>("ADDRESS")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("COMMENTS")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("CONTACT_NAME")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("CREATED_BY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CREATED_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("CREDIT_LIMIT")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CUSTOMER_CODE")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CUSTOMER_FULLNAME")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("CUSTOMER_FULLNAME_ENG")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("CUSTOMER_NAME")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("CUSTOMER_NAME_ENG")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("EMAIL")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IS_ACTIVE")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IS_DELETE")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LAST_UPDATE_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LAST_UPDATE_ID")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PAYMENT_TERM_ID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PHONE")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("ROW_UN")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
+                    b.Property<string>("TAX_BRANCH_NO")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("TAX_NO")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("TITLE_ID")
+                        .HasColumnType("int");
+
+                    b.HasKey("CUSTOMER_ID");
+
+                    b.HasIndex("CUSTOMER_CODE")
+                        .IsUnique()
+                        .HasFilter("[IS_DELETE] = 0 AND [CUSTOMER_CODE] IS NOT NULL");
+
+                    b.HasIndex("PAYMENT_TERM_ID");
+
+                    b.HasIndex("TITLE_ID");
+
+                    b.ToTable("CUSTOMER", (string)null);
+                });
+
             modelBuilder.Entity("PP_ERP.Domain.Entities.DOCUMENT_RUNNING", b =>
                 {
                     b.Property<int>("DOCUMENT_RUNNING_ID")
@@ -354,6 +456,141 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.HasIndex("FLEX_ITEM_CODE");
 
                     b.ToTable("FLEX_ITEM", (string)null);
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.PAYMENT_TERM", b =>
+                {
+                    b.Property<int>("PAYMENT_TERM_ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PAYMENT_TERM_ID"));
+
+                    b.Property<string>("COMMENTS")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("CREATED_BY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CREATED_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CREDIT_DAYS")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IS_ACTIVE")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IS_DELETE")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LAST_UPDATE_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LAST_UPDATE_ID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PAYMENT_TERM_CODE")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PAYMENT_TERM_NAME")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("ROW_UN")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
+                    b.HasKey("PAYMENT_TERM_ID");
+
+                    b.HasIndex("PAYMENT_TERM_CODE")
+                        .IsUnique()
+                        .HasFilter("[IS_DELETE] = 0");
+
+                    b.ToTable("PAYMENT_TERM", (string)null);
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.PRODUCT", b =>
+                {
+                    b.Property<int>("PRODUCT_ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PRODUCT_ID"));
+
+                    b.Property<string>("BARCODE")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("COMMENTS")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("CREATED_BY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CREATED_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IS_ACTIVE")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IS_DELETE")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IS_STOCK_ITEM")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LAST_UPDATE_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LAST_UPDATE_ID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PRODUCT_CODE")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PRODUCT_NAME")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("PRODUCT_NAME_ENG")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal>("PURCHASE_PRICE")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<Guid>("ROW_UN")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
+                    b.Property<decimal>("SALE_PRICE")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("UOM_ID")
+                        .HasColumnType("int");
+
+                    b.HasKey("PRODUCT_ID");
+
+                    b.HasIndex("PRODUCT_CODE")
+                        .IsUnique()
+                        .HasFilter("[IS_DELETE] = 0");
+
+                    b.HasIndex("UOM_ID");
+
+                    b.ToTable("PRODUCT", (string)null);
                 });
 
             modelBuilder.Entity("PP_ERP.Domain.Entities.PURCHASE_ORDER", b =>
@@ -681,6 +918,64 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.ToTable("SYS_USER", (string)null);
                 });
 
+            modelBuilder.Entity("PP_ERP.Domain.Entities.UOM", b =>
+                {
+                    b.Property<int>("UOM_ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UOM_ID"));
+
+                    b.Property<string>("COMMENTS")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("CREATED_BY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CREATED_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IS_ACTIVE")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IS_DELETE")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LAST_UPDATE_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LAST_UPDATE_ID")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ROW_UN")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
+                    b.Property<string>("UOM_CODE")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("UOM_NAME")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UOM_NAME_ENG")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("UOM_ID");
+
+                    b.HasIndex("UOM_CODE")
+                        .IsUnique()
+                        .HasFilter("[IS_DELETE] = 0");
+
+                    b.ToTable("UOM", (string)null);
+                });
+
             modelBuilder.Entity("PP_ERP.Domain.Entities.USER_ROLE", b =>
                 {
                     b.Property<int>("USER_ROLE_ID")
@@ -736,15 +1031,27 @@ namespace PP_ERP.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("VENDOR_ID"));
 
+                    b.Property<string>("ADDRESS")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("COMMENTS")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("CONTACT_NAME")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<int>("CREATED_BY_ID")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CREATED_DATE")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("EMAIL")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<bool>("IS_ACTIVE")
                         .HasColumnType("bit");
@@ -758,10 +1065,25 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.Property<int>("LAST_UPDATE_ID")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PAYMENT_TERM_ID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PHONE")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<Guid>("ROW_UN")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
                         .HasDefaultValueSql("NEWID()");
+
+                    b.Property<string>("TAX_BRANCH_NO")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("TAX_NO")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<int?>("TITLE_ID")
                         .HasColumnType("int");
@@ -788,9 +1110,13 @@ namespace PP_ERP.Infrastructure.Migrations
 
                     b.HasKey("VENDOR_ID");
 
+                    b.HasIndex("PAYMENT_TERM_ID");
+
                     b.HasIndex("TITLE_ID");
 
-                    b.HasIndex("VENDOR_CODE");
+                    b.HasIndex("VENDOR_CODE")
+                        .IsUnique()
+                        .HasFilter("[IS_DELETE] = 0 AND [VENDOR_CODE] IS NOT NULL");
 
                     b.ToTable("VENDOR", (string)null);
                 });
@@ -804,6 +1130,23 @@ namespace PP_ERP.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("COMPANY");
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.CUSTOMER", b =>
+                {
+                    b.HasOne("PP_ERP.Domain.Entities.PAYMENT_TERM", "PAYMENT_TERM")
+                        .WithMany()
+                        .HasForeignKey("PAYMENT_TERM_ID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PP_ERP.Domain.Entities.FLEX_ITEM", "TITLE")
+                        .WithMany()
+                        .HasForeignKey("TITLE_ID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("PAYMENT_TERM");
+
+                    b.Navigation("TITLE");
                 });
 
             modelBuilder.Entity("PP_ERP.Domain.Entities.DOCUMENT_RUNNING", b =>
@@ -834,6 +1177,17 @@ namespace PP_ERP.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("FLEX");
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.PRODUCT", b =>
+                {
+                    b.HasOne("PP_ERP.Domain.Entities.UOM", "UOM")
+                        .WithMany()
+                        .HasForeignKey("UOM_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("UOM");
                 });
 
             modelBuilder.Entity("PP_ERP.Domain.Entities.PURCHASE_ORDER", b =>
@@ -919,10 +1273,17 @@ namespace PP_ERP.Infrastructure.Migrations
 
             modelBuilder.Entity("PP_ERP.Domain.Entities.VENDOR", b =>
                 {
+                    b.HasOne("PP_ERP.Domain.Entities.PAYMENT_TERM", "PAYMENT_TERM")
+                        .WithMany()
+                        .HasForeignKey("PAYMENT_TERM_ID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("PP_ERP.Domain.Entities.FLEX_ITEM", "TITLE")
                         .WithMany()
                         .HasForeignKey("TITLE_ID")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("PAYMENT_TERM");
 
                     b.Navigation("TITLE");
                 });

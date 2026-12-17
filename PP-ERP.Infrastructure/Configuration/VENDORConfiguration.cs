@@ -1,11 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PP_ERP.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace PP_ERP.Infrastructure.Configuration
 {
@@ -35,6 +30,24 @@ namespace PP_ERP.Infrastructure.Configuration
             builder.Property(f => f.VENDOR_FULLNAME_ENG)
                 .HasMaxLength(300);
 
+            builder.Property(f => f.TAX_NO)
+                .HasMaxLength(20);
+
+            builder.Property(f => f.TAX_BRANCH_NO)
+                .HasMaxLength(10);
+
+            builder.Property(f => f.CONTACT_NAME)
+                .HasMaxLength(200);
+
+            builder.Property(f => f.PHONE)
+                .HasMaxLength(100);
+
+            builder.Property(f => f.EMAIL)
+                .HasMaxLength(100);
+
+            builder.Property(f => f.ADDRESS)
+                .HasMaxLength(1000);
+
             builder.Property(f => f.COMMENTS)
                 .HasMaxLength(4000);
 
@@ -42,12 +55,20 @@ namespace PP_ERP.Infrastructure.Configuration
                 .HasDefaultValueSql("NEWID()");
 
             // Index
-            builder.HasIndex(f => f.VENDOR_CODE);
+            // รหัสต้องไม่ซ้ำในแถวที่ยังไม่ถูกลบ (soft-deleted rows may reuse the code)
+            builder.HasIndex(f => f.VENDOR_CODE)
+                .IsUnique()
+                .HasFilter("[IS_DELETE] = 0 AND [VENDOR_CODE] IS NOT NULL");
 
             // Relationships
             builder.HasOne(f => f.TITLE)
                 .WithMany()
                 .HasForeignKey(f => f.TITLE_ID)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(f => f.PAYMENT_TERM)
+                .WithMany()
+                .HasForeignKey(f => f.PAYMENT_TERM_ID)
                 .OnDelete(DeleteBehavior.Restrict);
         }
     }

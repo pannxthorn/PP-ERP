@@ -1,0 +1,75 @@
+@page "/payment-term"
+@using PP_ERP.DTO.PaymentTerm
+@using PP_ERP.WEB.Services.PaymentTerm
+@using PP_ERP.WEB.Services.Ui
+@inject PaymentTermService PaymentTermService
+@inject ToastService Toast
+
+<ListPage TValue="RESULT_PAYMENT_TERM_DTO"
+          DataSource="@DataSource"
+          Title="Payment Term"
+          Breadcrumb="Master Data > Payment Term"
+          CreateUrl="/payment-term/create"
+          IsLoading="@IsLoading"
+          ViewUrl="@(x => $"/payment-term/{x.PAYMENT_TERM_ID}")"
+          EditUrl="@(x => $"/payment-term/{x.PAYMENT_TERM_ID}/edit")"
+          ItemName="@(x => x.PAYMENT_TERM_NAME)"
+          OnDelete="@((RESULT_PAYMENT_TERM_DTO x) => _handleDelete(x))">
+    <Columns>
+        <GridColumn Field="@nameof(RESULT_PAYMENT_TERM_DTO.PAYMENT_TERM_CODE)" HeaderText="Code" Width="150"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_PAYMENT_TERM_DTO.PAYMENT_TERM_NAME)" HeaderText="Payment Term" Width="280">
+            <Template>
+                @{
+                    var item = (context as RESULT_PAYMENT_TERM_DTO);
+                    if (item != null)
+                    {
+                        <a class="pp-link" href="/payment-term/@item.PAYMENT_TERM_ID">@item.PAYMENT_TERM_NAME</a>
+                    }
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_PAYMENT_TERM_DTO.CREDIT_DAYS)" HeaderText="Credit Days" Width="140" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Right"></GridColumn>
+        <GridColumn HeaderText="Status" Width="110" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+            <Template>
+                @{
+                    var item = (context as RESULT_PAYMENT_TERM_DTO);
+                    if (item != null)
+                    {
+                        <span class="pp-badge @(item.IS_ACTIVE ? "pp-badge-success" : "pp-badge-danger")">@(item.IS_ACTIVE ? "Active" : "Inactive")</span>
+                    }
+                }
+            </Template>
+        </GridColumn>
+    </Columns>
+</ListPage>
+
+@code
+{
+    public List<RESULT_PAYMENT_TERM_DTO> DataSource { get; set; } = new();
+    public bool IsLoading { get; set; } = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = true;
+        // แสดงรายการที่ปิดใช้งานด้วย เพื่อให้เปิดกลับมาใช้ได้
+        var response = await PaymentTermService.GetAllPaymentTerm(includeInactive: true);
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            DataSource = response.DATA;
+        }
+        IsLoading = false;
+    }
+
+    private async Task _handleDelete(RESULT_PAYMENT_TERM_DTO item)
+    {
+        var response = await PaymentTermService.DeletePaymentTerm(item.PAYMENT_TERM_ID);
+        if (response.IS_SUCCESS)
+        {
+            DataSource = DataSource.Where(x => x.PAYMENT_TERM_ID != item.PAYMENT_TERM_ID).ToList();
+            Toast.Success("ลบแล้ว", item.PAYMENT_TERM_NAME);
+            return;
+        }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
+    }
+}

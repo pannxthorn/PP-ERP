@@ -22,6 +22,11 @@ namespace PP_ERP.Application.UnitOfWork
         IRepositories<ROLE> Role { get; }
         IRepositories<ROLE_PERMISSION> RolePermission { get; }
         IRepositories<USER_ROLE> UserRole { get; }
+        IRepositories<VENDOR> Vendor { get; }
+        IRepositories<CUSTOMER> Customer { get; }
+        IRepositories<UOM> Uom { get; }
+        IRepositories<PAYMENT_TERM> PaymentTerm { get; }
+        IRepositories<PRODUCT> Product { get; }
 
         #endregion [Repository]
 
