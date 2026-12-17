@@ -16,9 +16,9 @@
 @inject UploadService UploadService
 
 <InfoPage Title="@GetTitle()"
-          Breadcrumb="Organization Management > Company > ข้อมูลบริษัท"
+          Breadcrumb="องค์กร > บริษัท > ข้อมูลบริษัท"
           Mode="@CurrentMode"
-          InfoLabel="Code#"
+          InfoLabel="รหัส"
           InfoValue="@Model.COMPANY_CODE"
           IsLoading="@IsLoading"
           OnSaveAsync="HandleSave"
@@ -52,7 +52,7 @@
                                     <circle cx="8.5" cy="8.5" r="1.5" />
                                     <polyline points="21 15 16 10 5 21" />
                                 </svg>
-                                <span class="logo-placeholder-text">No Logo</span>
+                                <span class="logo-placeholder-text">ไม่มีโลโก้</span>
                             </div>
                         }
                     </div>
@@ -101,45 +101,45 @@
                     <div class="row g-3">
                         <div class="col-4">
                             <div class="pp-field @_errors.Css("COMPANY_CODE")">
-                                <label class="form-label">Company Code <span class="text-danger">*</span></label>
+                                <label class="form-label">รหัสบริษัท <span class="text-danger">*</span></label>
                                 <SfTextBox @bind-Value="Model.COMPANY_CODE" Readonly="@IsReadOnly" />
                             </div>
                             <FieldError Errors="_errors" Key="COMPANY_CODE" />
                         </div>
                         <div class="col-4">
                             <div class="pp-field @_errors.Css("COMPANY_NAME")">
-                                <label class="form-label">Company Name <span class="text-danger">*</span></label>
+                                <label class="form-label">ชื่อบริษัท <span class="text-danger">*</span></label>
                                 <SfTextBox @bind-Value="Model.COMPANY_NAME" Readonly="@IsReadOnly" />
                             </div>
                             <FieldError Errors="_errors" Key="COMPANY_NAME" />
                         </div>
                         <div class="col-4">
                             <div class="pp-field">
-                                <label class="form-label">Tax No.</label>
+                                <label class="form-label">เลขประจำตัวผู้เสียภาษี</label>
                                 <SfTextBox @bind-Value="Model.TAX_NO" Readonly="@IsReadOnly" />
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="pp-field">
-                                <label class="form-label">Phone</label>
+                                <label class="form-label">โทรศัพท์</label>
                                 <SfTextBox @bind-Value="Model.PHONE" Readonly="@IsReadOnly" />
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="pp-field">
-                                <label class="form-label">Fax</label>
+                                <label class="form-label">แฟกซ์</label>
                                 <SfTextBox @bind-Value="Model.FAX" Readonly="@IsReadOnly" />
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="pp-field">
-                                <label class="form-label">Email</label>
+                                <label class="form-label">อีเมล</label>
                                 <SfTextBox @bind-Value="Model.EMAIL" Readonly="@IsReadOnly" />
                             </div>
                         </div>
                         <div class="col-4">
                             <div class="pp-field">
-                                <label class="form-label">Line</label>
+                                <label class="form-label">LINE</label>
                                 <SfTextBox @bind-Value="Model.LINE" Readonly="@IsReadOnly" />
                             </div>
                         </div>
@@ -151,7 +151,7 @@
                         </div>
                         <div class="col-4">
                             <div class="pp-field">
-                                <label class="form-label">Website</label>
+                                <label class="form-label">เว็บไซต์</label>
                                 <SfTextBox @bind-Value="Model.WEBSITE" Readonly="@IsReadOnly" />
                             </div>
                         </div>
@@ -159,7 +159,7 @@
                     <div class="row g-3 mt-1">
                         <div class="col-12">
                             <div class="pp-field">
-                                <label class="form-label">Comment</label>
+                                <label class="form-label">หมายเหตุ</label>
                                 <SfTextBox @bind-Value="Model.COMMENT" Readonly="@IsReadOnly" Multiline="true" />
                             </div>
                         </div>
@@ -261,8 +261,8 @@
     private async Task<bool> HandleSave()
     {
         _errors.Clear();
-        _errors.Require("COMPANY_CODE", Model.COMPANY_CODE, "Company Code");
-        _errors.Require("COMPANY_NAME", Model.COMPANY_NAME, "Company Name");
+        _errors.Require("COMPANY_CODE", Model.COMPANY_CODE, "รหัสบริษัท");
+        _errors.Require("COMPANY_NAME", Model.COMPANY_NAME, "ชื่อบริษัท");
         if (_errors.Any)
         {
             Toast.Error("ยังบันทึกไม่ได้", "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");

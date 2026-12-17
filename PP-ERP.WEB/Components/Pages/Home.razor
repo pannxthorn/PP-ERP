@@ -8,11 +8,11 @@
 @inject UserService UserService
 @inject RoleService RoleService
 
-<PageTitle>Dashboard - PP-ERP</PageTitle>
+<PageTitle>แดชบอร์ด - PP-ERP</PageTitle>
 
 <div class="pp-page-header">
     <div>
-        <h1 class="pp-page-title">Dashboard</h1>
+        <h1 class="pp-page-title">แดชบอร์ด</h1>
         <div class="pp-breadcrumb">ภาพรวมข้อมูลในระบบ</div>
     </div>
 </div>
@@ -46,7 +46,7 @@
         </StatCard>
     </div>
     <div class="col-xl-3 col-md-6">
-        <StatCard Label="Role & Permission" Value="@_fmt(_roleCount)" Variant="light" Href="role">
+        <StatCard Label="บทบาทและสิทธิ์" Value="@_fmt(_roleCount)" Variant="light" Href="role">
             <Icon>
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" />
@@ -69,12 +69,12 @@
             </div>
             <div class="col-md-4">
                 <div class="fw-semibold mb-1">2. กำหนดสิทธิ์</div>
-                <div class="text-muted mb-2">สร้าง Role และเลือกสิทธิ์การใช้งานแต่ละเมนู</div>
-                <a href="role/create" class="btn btn-sm btn-outline-primary">เพิ่ม Role</a>
+                <div class="text-muted mb-2">สร้างบทบาทและเลือกสิทธิ์การใช้งานแต่ละเมนู</div>
+                <a href="role/create" class="btn btn-sm btn-outline-primary">เพิ่มบทบาท</a>
             </div>
             <div class="col-md-4">
                 <div class="fw-semibold mb-1">3. เพิ่มผู้ใช้งาน</div>
-                <div class="text-muted mb-2">สร้างบัญชีผู้ใช้และผูกกับ Role</div>
+                <div class="text-muted mb-2">สร้างบัญชีผู้ใช้และผูกกับบทบาท</div>
                 <a href="user/create" class="btn btn-sm btn-outline-primary">เพิ่มผู้ใช้งาน</a>
             </div>
         </div>

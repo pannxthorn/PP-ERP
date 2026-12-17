@@ -30,10 +30,10 @@ namespace PP_ERP.Application.Organization.Uom
         public static async Task ValidateAsync(IUnitOfWork unitOfWork, PARAM_UOM_DTO data, int? excludeId)
         {
             if (string.IsNullOrWhiteSpace(data.UOM_CODE))
-                throw new ValidationException("กรุณาระบุ UOM_CODE");
+                throw new ValidationException("กรุณาระบุรหัสหน่วยนับ");
 
             if (string.IsNullOrWhiteSpace(data.UOM_NAME))
-                throw new ValidationException("กรุณาระบุ UOM_NAME");
+                throw new ValidationException("กรุณาระบุชื่อหน่วยนับ");
 
             var code = data.UOM_CODE!.Trim();
             var duplicated = await unitOfWork.Uom.AnyAsync(x =>

@@ -17,9 +17,9 @@
 @inject UomService UomService
 
 <InfoPage Title="@_getTitle()"
-          Breadcrumb="Master Data > Product > ข้อมูลสินค้า"
+          Breadcrumb="ข้อมูลหลัก > สินค้า > ข้อมูลสินค้า"
           Mode="@CurrentMode"
-          InfoLabel="Code#"
+          InfoLabel="รหัส"
           InfoValue="@Model.PRODUCT_CODE"
           IsLoading="@IsLoading"
           OnSaveAsync="_handleSave"
@@ -33,38 +33,38 @@
             <div class="row g-3">
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("PRODUCT_CODE")">
-                        <label class="form-label">Product Code <span class="text-danger">*</span></label>
+                        <label class="form-label">รหัสสินค้า <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.PRODUCT_CODE" Readonly="@IsReadOnly" />
                     </div>
                     <FieldError Errors="_errors" Key="PRODUCT_CODE" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("PRODUCT_NAME")">
-                        <label class="form-label">Product Name <span class="text-danger">*</span></label>
+                        <label class="form-label">ชื่อสินค้า <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.PRODUCT_NAME" Readonly="@IsReadOnly" />
                     </div>
                     <FieldError Errors="_errors" Key="PRODUCT_NAME" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Product Name (EN)</label>
+                        <label class="form-label">ชื่อสินค้า (อังกฤษ)</label>
                         <SfTextBox @bind-Value="Model.PRODUCT_NAME_ENG" Readonly="@IsReadOnly" />
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Barcode</label>
+                        <label class="form-label">บาร์โค้ด</label>
                         <SfTextBox @bind-Value="Model.BARCODE" Readonly="@IsReadOnly" />
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("UOM_ID")">
-                        <label class="form-label">Unit (UOM) <span class="text-danger">*</span></label>
+                        <label class="form-label">หน่วยนับ <span class="text-danger">*</span></label>
                         <SfDropDownList TValue="int" TItem="RESULT_UOM_DTO"
                                         Value="@Model.UOM_ID"
                                         ValueChanged="@((int val) => Model.UOM_ID = val)"
                                         DataSource="@UomList"
-                                        Placeholder="เลือก Unit (UOM)"
+                                        Placeholder="เลือกหน่วยนับ"
                                         AllowFiltering="true"
                                         ShowClearButton="false"
                                         Enabled="@(!IsReadOnly)">
@@ -75,7 +75,7 @@
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Stock Item</label>
+                        <label class="form-label">สินค้าคงคลัง</label>
                         <div><SfCheckBox Label="ตัดสต็อก (สินค้าคงคลัง)" TChecked="bool" Checked="@Model.IS_STOCK_ITEM" CheckedChanged="@((bool val) => Model.IS_STOCK_ITEM = val)" Disabled="@IsReadOnly" /></div>
                     </div>
                 </div>
@@ -85,13 +85,13 @@
             <div class="row g-3">
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Purchase Price</label>
+                        <label class="form-label">ราคาซื้อ</label>
                         <SfNumericTextBox TValue="decimal" @bind-Value="Model.PURCHASE_PRICE" Min="0" Format="N2" Readonly="@IsReadOnly" ShowSpinButton="false" />
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Sale Price</label>
+                        <label class="form-label">ราคาขาย</label>
                         <SfNumericTextBox TValue="decimal" @bind-Value="Model.SALE_PRICE" Min="0" Format="N2" Readonly="@IsReadOnly" ShowSpinButton="false" />
                     </div>
                 </div>
@@ -101,7 +101,7 @@
             <div class="row g-3">
                 <div class="col-md-12">
                     <div class="pp-field">
-                        <label class="form-label">Comment</label>
+                        <label class="form-label">หมายเหตุ</label>
                         <SfTextBox @bind-Value="Model.COMMENTS" Readonly="@IsReadOnly" Multiline="true" />
                     </div>
                 </div>
@@ -202,9 +202,9 @@
     private async Task<bool> _handleSave()
     {
         _errors.Clear();
-        _errors.Require("PRODUCT_CODE", Model.PRODUCT_CODE, "Product Code");
-        _errors.Require("PRODUCT_NAME", Model.PRODUCT_NAME, "Product Name");
-        _errors.Require("UOM_ID", Model.UOM_ID, "Unit (UOM)");
+        _errors.Require("PRODUCT_CODE", Model.PRODUCT_CODE, "รหัสสินค้า");
+        _errors.Require("PRODUCT_NAME", Model.PRODUCT_NAME, "ชื่อสินค้า");
+        _errors.Require("UOM_ID", Model.UOM_ID, "หน่วยนับ");
         if (_errors.Any)
         {
             Toast.Error("ยังบันทึกไม่ได้", "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");

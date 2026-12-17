@@ -20,9 +20,9 @@
 @inject BranchService BranchService
 
 <InfoPage Title="@_getTitle()"
-          Breadcrumb="User Management > User > ข้อมูลผู้ใช้งาน"
+          Breadcrumb="จัดการผู้ใช้งาน > ผู้ใช้งาน > ข้อมูลผู้ใช้งาน"
           Mode="@CurrentMode"
-          InfoLabel="User#"
+          InfoLabel="ผู้ใช้"
           InfoValue="@Model.USERNAME"
           IsLoading="@IsLoading"
           OnSaveAsync="_handleSave"
@@ -36,7 +36,7 @@
             <div class="row g-3">
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Company</label>
+                        <label class="form-label">บริษัท</label>
                         <SfDropDownList TValue="int?" TItem="RESULT_COMPANY_DTO"
                                         Value="@Model.COMPANY_ID"
                                         ValueChanged="@_onCompanyChanged"
@@ -49,7 +49,7 @@
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Branch</label>
+                        <label class="form-label">สาขา</label>
                         <SfDropDownList TValue="int?" TItem="RESULT_BRANCH_DTO"
                                         Value="@Model.BRANCH_ID"
                                         ValueChanged="@((int? val) => Model.BRANCH_ID = val)"
@@ -62,7 +62,7 @@
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("USERNAME")">
-                        <label class="form-label">Username <span class="text-danger">*</span></label>
+                        <label class="form-label">ชื่อผู้ใช้ <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.USERNAME" Readonly="@IsReadOnly" />
                     </div>
                     <FieldError Errors="_errors" Key="USERNAME" />
@@ -71,7 +71,7 @@
                 {
                     <div class="col-md-3">
                         <div class="pp-field @_errors.Css("PASSWORD")">
-                            <label class="form-label">Password @(CurrentMode == PageMode.Create ? "*" : "(เว้นว่างหากไม่เปลี่ยน)")</label>
+                            <label class="form-label">รหัสผ่าน @(CurrentMode == PageMode.Create ? "*" : "(เว้นว่างหากไม่เปลี่ยน)")</label>
                             <SfTextBox @bind-Value="Model.PASSWORD" Readonly="@IsReadOnly" Type="InputType.Password" />
                         </div>
                         <FieldError Errors="_errors" Key="PASSWORD" />
@@ -81,7 +81,7 @@
             <div class="row g-3 mt-1">
                 <div class="col-md-12">
                     <div class="pp-field">
-                        <label class="form-label">Comment</label>
+                        <label class="form-label">หมายเหตุ</label>
                         <SfTextBox @bind-Value="Model.COMMENT" Readonly="@IsReadOnly" Multiline="true" />
                     </div>
                 </div>
@@ -215,8 +215,8 @@
         var isCreate = CurrentMode == PageMode.Create;
 
         _errors.Clear();
-        _errors.Require("USERNAME", Model.USERNAME, "Username");
-        if (isCreate) _errors.Require("PASSWORD", Model.PASSWORD, "Password");
+        _errors.Require("USERNAME", Model.USERNAME, "ชื่อผู้ใช้");
+        if (isCreate) _errors.Require("PASSWORD", Model.PASSWORD, "รหัสผ่าน");
         if (_errors.Any)
         {
             Toast.Error("ยังบันทึกไม่ได้", "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");

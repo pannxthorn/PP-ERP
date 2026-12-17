@@ -39,7 +39,7 @@
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                     </svg>
-                    Edit
+                    แก้ไข
                 </button>
             }
             @if (Mode == PageMode.Create || Mode == PageMode.Edit)
@@ -49,7 +49,7 @@
                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" >
                         <polyline points="20 6 9 17 4 12"></polyline>
                     </svg>
-                    Confirm
+                    บันทึก
                 </button>
             }
             <button class="info-btn info-btn-close" @onclick="OnBackClicked">
@@ -58,7 +58,7 @@
                     <line x1="18" y1="6" x2="6" y2="18"></line>
                     <line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>
-                Close
+                ปิด
             </button>
         }
     </div>
@@ -67,13 +67,13 @@
 <!-- Status Bar (teal strip) -->
 <div class="info-status-bar mb-4">
     <div class="info-status-left">
-        <span class="info-status-title">@(InfoLabel ?? "Info")</span>
+        <span class="info-status-title">@(InfoLabel ?? "ข้อมูล")</span>
         @if (!string.IsNullOrEmpty(InfoValue))
         {
             <span class="info-status-value">@InfoValue</span>
         }
         <span class="info-status-sep"></span>
-        <span class="info-status-label">Status</span>
+        <span class="info-status-label">สถานะ</span>
         @if (StatusContent != null)
         {
             @StatusContent
@@ -117,7 +117,7 @@ else
     [Parameter] public string Title { get; set; } = "Info";
     [Parameter] public string? Breadcrumb { get; set; }
     [Parameter] public PageMode Mode { get; set; } = PageMode.Create;
-    /// <summary>Label/value shown at the start of the teal strip, e.g. "Code#" / "C001".</summary>
+    /// <summary>Label/value shown at the start of the teal strip, e.g. "รหัส" / "C001".</summary>
     [Parameter] public string? InfoLabel { get; set; }
     [Parameter] public string? InfoValue { get; set; }
     [Parameter] public bool IsLoading { get; set; } = false;
@@ -138,9 +138,9 @@ else
 
     private string _modeText => Mode switch
     {
-        PageMode.Create => "New",
-        PageMode.Edit => "Editing",
-        _ => "View"
+        PageMode.Create => "สร้างใหม่",
+        PageMode.Edit => "กำลังแก้ไข",
+        _ => "ดูข้อมูล"
     };
 
     // ----- Unsaved-changes guard -----

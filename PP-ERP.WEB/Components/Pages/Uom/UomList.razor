@@ -7,8 +7,8 @@
 
 <ListPage TValue="RESULT_UOM_DTO"
           DataSource="@DataSource"
-          Title="Unit of Measure"
-          Breadcrumb="Master Data > Unit of Measure"
+          Title="หน่วยนับ"
+          Breadcrumb="ข้อมูลหลัก > หน่วยนับ"
           CreateUrl="/uom/create"
           IsLoading="@IsLoading"
           ViewUrl="@(x => $"/uom/{x.UOM_ID}")"
@@ -16,8 +16,8 @@
           ItemName="@(x => x.UOM_NAME)"
           OnDelete="@((RESULT_UOM_DTO x) => _handleDelete(x))">
     <Columns>
-        <GridColumn Field="@nameof(RESULT_UOM_DTO.UOM_CODE)" HeaderText="Code" Width="150"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_UOM_DTO.UOM_NAME)" HeaderText="UOM Name" Width="250">
+        <GridColumn Field="@nameof(RESULT_UOM_DTO.UOM_CODE)" HeaderText="รหัส" Width="150"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_UOM_DTO.UOM_NAME)" HeaderText="ชื่อหน่วยนับ" Width="250">
             <Template>
                 @{
                     var item = (context as RESULT_UOM_DTO);
@@ -28,8 +28,8 @@
                 }
             </Template>
         </GridColumn>
-        <GridColumn Field="@nameof(RESULT_UOM_DTO.UOM_NAME_ENG)" HeaderText="Name (EN)" Width="250"></GridColumn>
-        <GridColumn HeaderText="Status" Width="110" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+        <GridColumn Field="@nameof(RESULT_UOM_DTO.UOM_NAME_ENG)" HeaderText="ชื่อ (อังกฤษ)" Width="250"></GridColumn>
+        <GridColumn HeaderText="สถานะ" Width="110" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
             <Template>
                 @{
                     var item = (context as RESULT_UOM_DTO);

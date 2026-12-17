@@ -36,16 +36,16 @@ namespace PP_ERP.Application.Organization.Product
         public static async Task ValidateAsync(IUnitOfWork unitOfWork, PARAM_PRODUCT_DTO data, int? excludeId)
         {
             if (string.IsNullOrWhiteSpace(data.PRODUCT_CODE))
-                throw new ValidationException("กรุณาระบุ PRODUCT_CODE");
+                throw new ValidationException("กรุณาระบุรหัสสินค้า");
 
             if (string.IsNullOrWhiteSpace(data.PRODUCT_NAME))
-                throw new ValidationException("กรุณาระบุ PRODUCT_NAME");
+                throw new ValidationException("กรุณาระบุชื่อสินค้า");
 
             if (data.PURCHASE_PRICE < 0)
-                throw new ValidationException("PURCHASE_PRICE ต้องไม่ติดลบ");
+                throw new ValidationException("ราคาซื้อต้องไม่ติดลบ");
 
             if (data.SALE_PRICE < 0)
-                throw new ValidationException("SALE_PRICE ต้องไม่ติดลบ");
+                throw new ValidationException("ราคาขายต้องไม่ติดลบ");
 
             var code = data.PRODUCT_CODE!.Trim();
             var duplicated = await unitOfWork.Product.AnyAsync(x =>

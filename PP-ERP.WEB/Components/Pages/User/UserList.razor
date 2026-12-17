@@ -7,7 +7,7 @@
 
 <ListPage TValue="RESULT_USER_DTO"
           DataSource="@UserDS"
-          Title="User"
+          Title="ผู้ใช้งาน"
           CreateUrl="/user/create"
           IsLoading="@IsLoading"
           ViewUrl="@(x => $"/user/{x.USER_ID}")"
@@ -15,7 +15,7 @@
           ItemName="@(x => x.USERNAME)"
           OnDelete="@((RESULT_USER_DTO x) => _handleDelete(x))">
     <Columns>
-        <GridColumn Field="@nameof(RESULT_USER_DTO.USERNAME)" HeaderText="Username" Width="200">
+        <GridColumn Field="@nameof(RESULT_USER_DTO.USERNAME)" HeaderText="ชื่อผู้ใช้" Width="200">
             <Template>
                 @{
                     var item = (context as RESULT_USER_DTO);
@@ -26,9 +26,9 @@
                 }
             </Template>
         </GridColumn>
-        <GridColumn Field="@nameof(RESULT_USER_DTO.COMPANY_NAME)" HeaderText="Company" Width="200"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_USER_DTO.BRANCH_NAME)" HeaderText="Branch" Width="200"></GridColumn>
-        <GridColumn HeaderText="Active" Width="100" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+        <GridColumn Field="@nameof(RESULT_USER_DTO.COMPANY_NAME)" HeaderText="บริษัท" Width="200"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_USER_DTO.BRANCH_NAME)" HeaderText="สาขา" Width="200"></GridColumn>
+        <GridColumn HeaderText="ใช้งาน" Width="100" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
             <Template>
                 @{
                     var item = (context as RESULT_USER_DTO);

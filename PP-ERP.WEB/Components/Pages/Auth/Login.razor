@@ -31,11 +31,11 @@
 
             <EditForm Model="_model" OnValidSubmit="_handleLogin" FormName="login">
                 <div class="mb-3">
-                    <label class="form-label" for="username">Username</label>
+                    <label class="form-label" for="username">ชื่อผู้ใช้</label>
                     <InputText id="username" class="form-control" @bind-Value="_model.USERNAME" autocomplete="username" />
                 </div>
                 <div class="mb-4">
-                    <label class="form-label" for="password">Password</label>
+                    <label class="form-label" for="password">รหัสผ่าน</label>
                     <InputText id="password" type="password" class="form-control" @bind-Value="_model.PASSWORD" autocomplete="current-password" />
                 </div>
 
@@ -157,7 +157,7 @@
 
         if (string.IsNullOrWhiteSpace(_model.USERNAME) || string.IsNullOrEmpty(_model.PASSWORD))
         {
-            _error = "กรุณากรอก Username และ Password";
+            _error = "กรุณากรอกชื่อผู้ใช้และรหัสผ่าน";
             return;
         }
 
@@ -174,7 +174,7 @@
             }
 
             _error = response.STATUS_CODE == System.Net.HttpStatusCode.Unauthorized
-                ? "Username หรือ Password ไม่ถูกต้อง"
+                ? "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"
                 : "ไม่สามารถเชื่อมต่อระบบได้ กรุณาลองใหม่อีกครั้ง";
         }
         finally
