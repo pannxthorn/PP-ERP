@@ -112,9 +112,18 @@ All API communication uses wrapper types from `PP-ERP.DTO/BaseDTO/`:
 
 - Entities: `ROLE` (with `IS_SYSTEM_ADMIN` = all permissions; seeded `ADMIN` role id 1), `ROLE_PERMISSION` (`ROLE_ID` + `PERMISSION_CODE`), `USER_ROLE` (`USER_ID` + `ROLE_ID`). Link rows are soft-deleted/reactivated on sync, never re-inserted (unique indexes).
 - Permission codes are `{MODULE}.{ACTION}` (e.g. `PO.APPROVE`). The catalog lives in `PP-ERP.DTO/Permission/` (`PermissionModules`, `PermissionActions`, `PermissionCatalog`) and is shared by API and WEB. **New module → add it to `PermissionModules` and `PermissionCatalog.Modules`.**
-- API check: decorate actions with `[RequirePermission(PermissionModules.X, PermissionActions.Y)]` (`PP-ERP.API/Authorization/`). It reads USER_ID from the claim `ClaimTypes.NameIdentifier` (or `sub` / `USER_ID`), returns 401/403. Enforcement is off until `Permission:Enforce` is `true` in API appsettings.
+- API check: decorate actions with `[RequirePermission(PermissionModules.X, PermissionActions.Y)]` (`PP-ERP.API/Authorization/`). It reads USER_ID from the JWT `sub` claim (falls back to `ClaimTypes.NameIdentifier` / `USER_ID`), returns 401/403. Enforcement is off until `Permission:Enforce` is `true` in API appsettings.
 - `QueryGetUserPermission` returns a user's effective permissions (`RESULT_USER_PERMISSION_DTO.Has(...)`); exposed at `GET api/permission/user/{id}` and `GET api/permission/me`. `GET api/permission` returns the catalog.
 - WEB: `/role` list and `RoleInfo` page with a permission matrix and user assignment (`RoleService`).
+
+## Authentication
+
+- `POST api/auth/login` (`AuthController`, `[AllowAnonymous]`) → `CommandLogin` → returns `RESULT_LOGIN_DTO` with a JWT (`ACCESS_TOKEN`, `EXPIRES_AT`). Claims: `sub` = USER_ID, `unique_name` = USERNAME, optional `company_id`/`branch_id`.
+- All other API endpoints require a valid JWT via a global `AuthorizeFilter` in `PP-ERP.API/Program.cs`. JWT settings come from the `Jwt` config section (`Issuer`, `Audience`, `Key` ≥ 32 chars, `ExpireMinutes`); the dev key lives in `appsettings.Development.json`, set `Jwt__Key` for other environments.
+- Passwords are hashed with PBKDF2 through `IPasswordHasher` (Application) → `PasswordHasher` (Infrastructure, wraps ASP.NET Identity `PasswordHasher<T>`). Legacy plain-text passwords still verify once and are re-hashed on login.
+- `ICurrentUserService` (Application, implemented in API from `HttpContext`) supplies `USER_ID` for `CREATED_BY_ID` / `LAST_UPDATE_ID`. Never hardcode audit user ids.
+- `SYS_USER.USERNAME` has a unique index filtered on `IS_DELETE = 0`; user handlers throw `ConflictException` (→ 409) / `ValidationException` (→ 400) from `Application/Exceptions`.
+- WEB: `Services/Auth/AuthSession` keeps the token in `ProtectedSessionStorage`; `RestCommon` attaches it as a Bearer header and signs out on 401. `MainLayout` redirects to `/login` (`Components/Pages/Auth/Login.razor`, uses `EmptyLayout`) when there is no valid session.
 
 ## Soft Delete Pattern
 

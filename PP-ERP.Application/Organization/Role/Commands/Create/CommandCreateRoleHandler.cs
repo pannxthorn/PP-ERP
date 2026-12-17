@@ -1,4 +1,5 @@
 using MediatR;
+using PP_ERP.Application.Interfaces;
 using PP_ERP.Application.UnitOfWork;
 using PP_ERP.Domain.Entities;
 using PP_ERP.DTO.Role;
@@ -8,16 +9,18 @@ namespace PP_ERP.Application.Organization.Role
     public class CommandCreateRoleHandler : IRequestHandler<CommandCreateRole, RESULT_ROLE_DTO>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly ICurrentUserService _currentUser;
 
-        public CommandCreateRoleHandler(IUnitOfWork unitOfWork)
+        public CommandCreateRoleHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
         {
             _unitOfWork = unitOfWork;
+            _currentUser = currentUser;
         }
 
         public async Task<RESULT_ROLE_DTO> Handle(CommandCreateRole request, CancellationToken cancellationToken)
         {
             var data = request.Data;
-            const int currentUserId = 1; // TODO: replace with actual user id
+            var currentUserId = _currentUser.USER_ID;
 
             await RoleHelper.ValidateAsync(_unitOfWork, data, excludeRoleId: null);
 

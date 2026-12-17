@@ -1,3 +1,4 @@
+using PP_ERP.Application.Interfaces;
 using MediatR;
 using PP_ERP.Application.UnitOfWork;
 using PP_ERP.Domain.Entities;
@@ -8,10 +9,12 @@ namespace PP_ERP.Application.Organization.Company
     public class CommandCreateCompanyHandler : IRequestHandler<CommandCreateCompany, RESULT_COMPANY_DTO>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly ICurrentUserService _currentUser;
 
-        public CommandCreateCompanyHandler(IUnitOfWork unitOfWork)
+        public CommandCreateCompanyHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
         {
             _unitOfWork = unitOfWork;
+            _currentUser = currentUser;
         }
 
         public async Task<RESULT_COMPANY_DTO> Handle(CommandCreateCompany request, CancellationToken cancellationToken)
@@ -33,9 +36,9 @@ namespace PP_ERP.Application.Organization.Company
                 COMMENT = data.COMMENT,
                 IS_ACTIVE = data.IS_ACTIVE,
                 IS_DELETE = false,
-                CREATED_BY_ID = 1, // TODO: replace with actual user id
+                CREATED_BY_ID = _currentUser.USER_ID,
                 CREATED_DATE = DateTime.Now,
-                LAST_UPDATE_ID = 1,
+                LAST_UPDATE_ID = _currentUser.USER_ID,
                 LAST_UPDATE_DATE = DateTime.Now,
                 ROW_UN = Guid.NewGuid()
             };

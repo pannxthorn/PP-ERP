@@ -1,4 +1,5 @@
 using MediatR;
+using PP_ERP.Application.Interfaces;
 using PP_ERP.Application.UnitOfWork;
 using PP_ERP.DTO.Role;
 
@@ -7,10 +8,12 @@ namespace PP_ERP.Application.Organization.Role
     public class CommandUpdateRoleHandler : IRequestHandler<CommandUpdateRole, RESULT_ROLE_DTO?>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly ICurrentUserService _currentUser;
 
-        public CommandUpdateRoleHandler(IUnitOfWork unitOfWork)
+        public CommandUpdateRoleHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
         {
             _unitOfWork = unitOfWork;
+            _currentUser = currentUser;
         }
 
         public async Task<RESULT_ROLE_DTO?> Handle(CommandUpdateRole request, CancellationToken cancellationToken)
@@ -21,7 +24,7 @@ namespace PP_ERP.Application.Organization.Role
             if (entity == null) return null;
 
             var data = request.Data;
-            const int currentUserId = 1; // TODO: replace with actual user id
+            var currentUserId = _currentUser.USER_ID;
 
             await RoleHelper.ValidateAsync(_unitOfWork, data, excludeRoleId: entity.ROLE_ID);
 

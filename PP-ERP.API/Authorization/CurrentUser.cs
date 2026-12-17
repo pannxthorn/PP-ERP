@@ -6,12 +6,12 @@ namespace PP_ERP.API.Authorization
     {
         /// <summary>
         /// claim ที่ใช้เก็บ USER_ID ใน token (ลองตามลำดับ)
-        /// งาน login/JWT ควรใส่ USER_ID ไว้ใน ClaimTypes.NameIdentifier หรือ "sub"
+        /// ระบบ login ใส่ USER_ID ไว้ใน "sub" (MapInboundClaims = false)
         /// </summary>
         private static readonly string[] UserIdClaimTypes =
         {
-            ClaimTypes.NameIdentifier,
             "sub",
+            ClaimTypes.NameIdentifier,
             "USER_ID"
         };
 

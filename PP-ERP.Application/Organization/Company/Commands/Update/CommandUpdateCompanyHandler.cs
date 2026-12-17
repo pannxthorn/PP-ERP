@@ -1,3 +1,4 @@
+using PP_ERP.Application.Interfaces;
 using MediatR;
 using PP_ERP.Application.UnitOfWork;
 using PP_ERP.DTO.Company;
@@ -7,10 +8,12 @@ namespace PP_ERP.Application.Organization.Company
     public class CommandUpdateCompanyHandler : IRequestHandler<CommandUpdateCompany, RESULT_COMPANY_DTO?>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly ICurrentUserService _currentUser;
 
-        public CommandUpdateCompanyHandler(IUnitOfWork unitOfWork)
+        public CommandUpdateCompanyHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
         {
             _unitOfWork = unitOfWork;
+            _currentUser = currentUser;
         }
 
         public async Task<RESULT_COMPANY_DTO?> Handle(CommandUpdateCompany request, CancellationToken cancellationToken)
@@ -34,7 +37,7 @@ namespace PP_ERP.Application.Organization.Company
             entity.LOGO = data.LOGO;
             entity.COMMENT = data.COMMENT;
             entity.IS_ACTIVE = data.IS_ACTIVE;
-            entity.LAST_UPDATE_ID = 1; // TODO: replace with actual user id
+            entity.LAST_UPDATE_ID = _currentUser.USER_ID;
             entity.LAST_UPDATE_DATE = DateTime.Now;
 
             _unitOfWork.Company.Update(entity);

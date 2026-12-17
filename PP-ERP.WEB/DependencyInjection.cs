@@ -1,3 +1,4 @@
+using PP_ERP.WEB.Services.Auth;
 using PP_ERP.WEB.Services.Base;
 using System.Reflection;
 
@@ -7,6 +8,7 @@ namespace PP_ERP.WEB
     {
         public static IServiceCollection AddWebServices(this IServiceCollection services)
         {
+            services.AddScoped<AuthSession>();
             services.AddScoped<RestCommon>();
 
             var assembly = Assembly.GetExecutingAssembly();
