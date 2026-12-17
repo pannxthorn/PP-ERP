@@ -1,7 +1,9 @@
 @page "/payment-term"
 @using PP_ERP.DTO.PaymentTerm
 @using PP_ERP.WEB.Services.PaymentTerm
+@using PP_ERP.WEB.Services.Ui
 @inject PaymentTermService PaymentTermService
+@inject ToastService Toast
 
 <ListPage TValue="RESULT_PAYMENT_TERM_DTO"
           DataSource="@DataSource"
@@ -11,7 +13,8 @@
           IsLoading="@IsLoading"
           ViewUrl="@(x => $"/payment-term/{x.PAYMENT_TERM_ID}")"
           EditUrl="@(x => $"/payment-term/{x.PAYMENT_TERM_ID}/edit")"
-          OnDelete="@((RESULT_PAYMENT_TERM_DTO x) => _handleDelete(x.PAYMENT_TERM_ID))">
+          ItemName="@(x => x.PAYMENT_TERM_NAME)"
+          OnDelete="@((RESULT_PAYMENT_TERM_DTO x) => _handleDelete(x))">
     <Columns>
         <GridColumn Field="@nameof(RESULT_PAYMENT_TERM_DTO.PAYMENT_TERM_CODE)" HeaderText="Code" Width="150"></GridColumn>
         <GridColumn Field="@nameof(RESULT_PAYMENT_TERM_DTO.PAYMENT_TERM_NAME)" HeaderText="Payment Term" Width="280">
@@ -40,16 +43,10 @@
     </Columns>
 </ListPage>
 
-@if (!string.IsNullOrEmpty(ErrorMessage))
-{
-    <div class="alert alert-danger py-2 mt-2">@ErrorMessage</div>
-}
-
 @code
 {
     public List<RESULT_PAYMENT_TERM_DTO> DataSource { get; set; } = new();
     public bool IsLoading { get; set; } = true;
-    private string? ErrorMessage { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -63,16 +60,16 @@
         IsLoading = false;
     }
 
-    private async Task _handleDelete(int id)
+    private async Task _handleDelete(RESULT_PAYMENT_TERM_DTO item)
     {
-        ErrorMessage = null;
-        var response = await PaymentTermService.DeletePaymentTerm(id);
+        var response = await PaymentTermService.DeletePaymentTerm(item.PAYMENT_TERM_ID);
         if (response.IS_SUCCESS)
         {
-            DataSource = DataSource.Where(x => x.PAYMENT_TERM_ID != id).ToList();
+            DataSource = DataSource.Where(x => x.PAYMENT_TERM_ID != item.PAYMENT_TERM_ID).ToList();
+            Toast.Success("ลบแล้ว", item.PAYMENT_TERM_NAME);
             return;
         }
 
-        ErrorMessage = await PP_ERP.WEB.Services.Base.ApiError.ReadAsync(response.RESULT_CONTENT, "ลบไม่สำเร็จ");
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
     }
 }

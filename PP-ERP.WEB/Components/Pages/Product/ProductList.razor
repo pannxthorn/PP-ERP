@@ -1,7 +1,9 @@
 @page "/product"
 @using PP_ERP.DTO.Product
 @using PP_ERP.WEB.Services.Product
+@using PP_ERP.WEB.Services.Ui
 @inject ProductService ProductService
+@inject ToastService Toast
 
 <ListPage TValue="RESULT_PRODUCT_DTO"
           DataSource="@DataSource"
@@ -11,7 +13,8 @@
           IsLoading="@IsLoading"
           ViewUrl="@(x => $"/product/{x.PRODUCT_ID}")"
           EditUrl="@(x => $"/product/{x.PRODUCT_ID}/edit")"
-          OnDelete="@((RESULT_PRODUCT_DTO x) => _handleDelete(x.PRODUCT_ID))">
+          ItemName="@(x => x.PRODUCT_NAME)"
+          OnDelete="@((RESULT_PRODUCT_DTO x) => _handleDelete(x))">
     <Columns>
         <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.PRODUCT_CODE)" HeaderText="Code" Width="130"></GridColumn>
         <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.PRODUCT_NAME)" HeaderText="Product Name" Width="260">
@@ -53,16 +56,10 @@
     </Columns>
 </ListPage>
 
-@if (!string.IsNullOrEmpty(ErrorMessage))
-{
-    <div class="alert alert-danger py-2 mt-2">@ErrorMessage</div>
-}
-
 @code
 {
     public List<RESULT_PRODUCT_DTO> DataSource { get; set; } = new();
     public bool IsLoading { get; set; } = true;
-    private string? ErrorMessage { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -76,16 +73,16 @@
         IsLoading = false;
     }
 
-    private async Task _handleDelete(int id)
+    private async Task _handleDelete(RESULT_PRODUCT_DTO item)
     {
-        ErrorMessage = null;
-        var response = await ProductService.DeleteProduct(id);
+        var response = await ProductService.DeleteProduct(item.PRODUCT_ID);
         if (response.IS_SUCCESS)
         {
-            DataSource = DataSource.Where(x => x.PRODUCT_ID != id).ToList();
+            DataSource = DataSource.Where(x => x.PRODUCT_ID != item.PRODUCT_ID).ToList();
+            Toast.Success("ลบแล้ว", item.PRODUCT_NAME);
             return;
         }
 
-        ErrorMessage = await PP_ERP.WEB.Services.Base.ApiError.ReadAsync(response.RESULT_CONTENT, "ลบไม่สำเร็จ");
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
     }
 }

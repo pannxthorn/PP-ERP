@@ -1,7 +1,9 @@
 @page "/vendor"
 @using PP_ERP.DTO.Vendor
 @using PP_ERP.WEB.Services.Vendor
+@using PP_ERP.WEB.Services.Ui
 @inject VendorService VendorService
+@inject ToastService Toast
 
 <ListPage TValue="RESULT_VENDOR_DTO"
           DataSource="@DataSource"
@@ -11,7 +13,8 @@
           IsLoading="@IsLoading"
           ViewUrl="@(x => $"/vendor/{x.VENDOR_ID}")"
           EditUrl="@(x => $"/vendor/{x.VENDOR_ID}/edit")"
-          OnDelete="@((RESULT_VENDOR_DTO x) => _handleDelete(x.VENDOR_ID))">
+          ItemName="@(x => x.VENDOR_NAME)"
+          OnDelete="@((RESULT_VENDOR_DTO x) => _handleDelete(x))">
     <Columns>
         <GridColumn Field="@nameof(RESULT_VENDOR_DTO.VENDOR_CODE)" HeaderText="Code" Width="130"></GridColumn>
         <GridColumn Field="@nameof(RESULT_VENDOR_DTO.VENDOR_NAME)" HeaderText="Vendor Name" Width="250">
@@ -43,16 +46,10 @@
     </Columns>
 </ListPage>
 
-@if (!string.IsNullOrEmpty(ErrorMessage))
-{
-    <div class="alert alert-danger py-2 mt-2">@ErrorMessage</div>
-}
-
 @code
 {
     public List<RESULT_VENDOR_DTO> DataSource { get; set; } = new();
     public bool IsLoading { get; set; } = true;
-    private string? ErrorMessage { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -66,16 +63,16 @@
         IsLoading = false;
     }
 
-    private async Task _handleDelete(int id)
+    private async Task _handleDelete(RESULT_VENDOR_DTO item)
     {
-        ErrorMessage = null;
-        var response = await VendorService.DeleteVendor(id);
+        var response = await VendorService.DeleteVendor(item.VENDOR_ID);
         if (response.IS_SUCCESS)
         {
-            DataSource = DataSource.Where(x => x.VENDOR_ID != id).ToList();
+            DataSource = DataSource.Where(x => x.VENDOR_ID != item.VENDOR_ID).ToList();
+            Toast.Success("ลบแล้ว", item.VENDOR_NAME);
             return;
         }
 
-        ErrorMessage = await PP_ERP.WEB.Services.Base.ApiError.ReadAsync(response.RESULT_CONTENT, "ลบไม่สำเร็จ");
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
     }
 }

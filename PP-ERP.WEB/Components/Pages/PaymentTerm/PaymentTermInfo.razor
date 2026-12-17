@@ -5,10 +5,12 @@
 @using PP_ERP.DTO.PaymentTerm
 @using PP_ERP.DTO.Enums
 @using PP_ERP.WEB.Services.PaymentTerm
-@using PP_ERP.WEB.Services.Base
+@using PP_ERP.WEB.Services.Ui
 @using Syncfusion.Blazor.Buttons
 @using Syncfusion.Blazor.DropDowns
 @inject NavigationManager Navigation
+@inject ToastService Toast
+@inject ConfirmService Confirm
 @inject PaymentTermService PaymentTermService
 
 <InfoPage Title="@_getTitle()"
@@ -17,30 +19,28 @@
           InfoLabel="Code#"
           InfoValue="@Model.PAYMENT_TERM_CODE"
           IsLoading="@IsLoading"
-          OnSave="_handleSave"
+          OnSaveAsync="_handleSave"
+          TrackModel="@Model"
           OnEdit="_handleEdit"
           OnDelete="_handleDelete"
           OnBack="_handleBack">
 
     <ChildContent>
-        @if (!string.IsNullOrEmpty(ErrorMessage))
-        {
-            <div class="alert alert-danger py-2">@ErrorMessage</div>
-        }
-
         <InfoSection Title="ทั่วไป">
             <div class="row g-3">
                 <div class="col-md-3">
-                    <div class="pp-field">
+                    <div class="pp-field @_errors.Css("PAYMENT_TERM_CODE")">
                         <label class="form-label">Code <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.PAYMENT_TERM_CODE" Readonly="@IsReadOnly" />
                     </div>
+                    <FieldError Errors="_errors" Key="PAYMENT_TERM_CODE" />
                 </div>
                 <div class="col-md-3">
-                    <div class="pp-field">
+                    <div class="pp-field @_errors.Css("PAYMENT_TERM_NAME")">
                         <label class="form-label">Name <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.PAYMENT_TERM_NAME" Readonly="@IsReadOnly" />
                     </div>
+                    <FieldError Errors="_errors" Key="PAYMENT_TERM_NAME" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
@@ -74,7 +74,7 @@
     private PARAM_PAYMENT_TERM_DTO Model { get; set; } = new();
     private PageMode CurrentMode { get; set; }
     private bool IsLoading { get; set; } = false;
-    private string? ErrorMessage { get; set; }
+    private readonly FormErrors _errors = new();
     private bool IsReadOnly => CurrentMode == PageMode.View;
 
     private string _getTitle()
@@ -90,7 +90,7 @@
     protected override async Task OnParametersSetAsync()
     {
         var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
-        ErrorMessage = null;
+        _errors.Clear();
 
         await _loadLookups();
 
@@ -138,31 +138,32 @@
         IsLoading = false;
     }
 
-    private async Task _handleSave()
+    private async Task<bool> _handleSave()
     {
-        ErrorMessage = null;
-
-        if (CurrentMode == PageMode.Create)
+        _errors.Clear();
+        _errors.Require("PAYMENT_TERM_CODE", Model.PAYMENT_TERM_CODE, "Code");
+        _errors.Require("PAYMENT_TERM_NAME", Model.PAYMENT_TERM_NAME, "Name");
+        if (_errors.Any)
         {
-            var response = await PaymentTermService.CreatePaymentTerm(Model);
-            await _afterSave(response.IS_SUCCESS, response.RESULT_CONTENT);
+            Toast.Error("ยังบันทึกไม่ได้", "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");
+            return false;
         }
-        else if (CurrentMode == PageMode.Edit && int.TryParse(Id, out var id))
-        {
-            var response = await PaymentTermService.UpdatePaymentTerm(id, Model);
-            await _afterSave(response.IS_SUCCESS, response.RESULT_CONTENT);
-        }
-    }
 
-    private async Task _afterSave(bool isSuccess, HttpContent? content)
-    {
-        if (isSuccess)
+        var isCreate = CurrentMode == PageMode.Create;
+        int.TryParse(Id, out var id);
+        var response = isCreate
+            ? await PaymentTermService.CreatePaymentTerm(Model)
+            : await PaymentTermService.UpdatePaymentTerm(id, Model);
+
+        if (response.IS_SUCCESS)
         {
+            Toast.Success(isCreate ? "เพิ่มเงื่อนไขการชำระเงินแล้ว" : "บันทึกการแก้ไขแล้ว", Model.PAYMENT_TERM_NAME);
             Navigation.NavigateTo("/payment-term");
-            return;
+            return true;
         }
 
-        ErrorMessage = await ApiError.ReadAsync(content, "บันทึกไม่สำเร็จ");
+        Toast.Error("บันทึกไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        return false;
     }
 
     private void _handleEdit()
@@ -174,15 +175,17 @@
     {
         if (!int.TryParse(Id, out var id)) return;
 
-        ErrorMessage = null;
+        if (!await Confirm.ConfirmDeleteAsync(Model.PAYMENT_TERM_NAME)) return;
+
         var response = await PaymentTermService.DeletePaymentTerm(id);
         if (response.IS_SUCCESS)
         {
+            Toast.Success("ลบแล้ว", Model.PAYMENT_TERM_NAME);
             Navigation.NavigateTo("/payment-term");
             return;
         }
 
-        ErrorMessage = await ApiError.ReadAsync(response.RESULT_CONTENT, "ลบไม่สำเร็จ");
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
     }
 
     private void _handleBack()
