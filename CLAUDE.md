@@ -110,6 +110,15 @@ All API communication uses wrapper types from `PP-ERP.DTO/BaseDTO/`:
 - `RESULT_REST_RESPONSE<T>` — Wraps API responses with `IS_SUCCESS`, `STATUS_CODE`, `RESULT_CONTENT`, `DATA`
 - `BASE_AZURE_BLOB` — File upload response: `FILE_NAME`, `FILE_URL`, `IS_SUCCESS`
 
+## Authentication
+
+- `POST api/auth/login` (`AuthController`, `[AllowAnonymous]`) → `CommandLogin` → returns `RESULT_LOGIN_DTO` with a JWT (`ACCESS_TOKEN`, `EXPIRES_AT`). Claims: `sub` = USER_ID, `unique_name` = USERNAME, optional `company_id`/`branch_id`.
+- All other API endpoints require a valid JWT via a global `AuthorizeFilter` in `PP-ERP.API/Program.cs`. JWT settings come from the `Jwt` config section (`Issuer`, `Audience`, `Key` ≥ 32 chars, `ExpireMinutes`); the dev key lives in `appsettings.Development.json`, set `Jwt__Key` for other environments.
+- Passwords are hashed with PBKDF2 through `IPasswordHasher` (Application) → `PasswordHasher` (Infrastructure, wraps ASP.NET Identity `PasswordHasher<T>`). Legacy plain-text passwords still verify once and are re-hashed on login.
+- `ICurrentUserService` (Application, implemented in API from `HttpContext`) supplies `USER_ID` for `CREATED_BY_ID` / `LAST_UPDATE_ID`. Never hardcode audit user ids.
+- `SYS_USER.USERNAME` has a unique index filtered on `IS_DELETE = 0`; user handlers throw `ConflictException` (→ 409) / `ValidationException` (→ 400) from `Application/Exceptions`.
+- WEB: `Services/Auth/AuthSession` keeps the token in `ProtectedSessionStorage`; `RestCommon` attaches it as a Bearer header and signs out on 401. `MainLayout` redirects to `/login` (`Components/Pages/Auth/Login.razor`, uses `EmptyLayout`) when there is no valid session.
+
 ## Soft Delete Pattern
 
 All entities use soft deletion — never physically delete rows:

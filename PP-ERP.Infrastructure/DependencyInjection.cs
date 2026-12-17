@@ -28,6 +28,11 @@ namespace PP_ERP.Infrastructure
             services.AddScoped<IImageProcessingService, ImageProcessingService>();
             services.AddScoped<IDocumentNumberService, DocumentNumberService>();
 
+            // Auth
+            services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+            services.AddSingleton<IPasswordHasher, PasswordHasher>();
+            services.AddSingleton<IJwtTokenService, JwtTokenService>();
+
             return services;
         }
     }
