@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>PP-ERP.WEB</RootNamespace>
     <AssemblyName>$(AssemblyName.Replace(' ', '_'))</AssemblyName>
+    <UserSecretsId>pp-erp-web-6f1c2a9e</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

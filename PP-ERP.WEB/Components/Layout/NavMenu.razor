@@ -93,11 +93,8 @@
 
     protected override void OnInitialized()
     {
-        // Open every group by default so the menu is discoverable
-        foreach (var item in Menu.SelectMany(s => s.Items).Where(i => i.Children.Count > 0))
-        {
-            _expanded.Add(item.Title);
-        }
+        // Groups start closed; only the group holding the current page opens
+        _openActiveGroup();
         Navigation.LocationChanged += _onLocationChanged;
     }
 
@@ -126,8 +123,21 @@
     private static MarkupString _icon(string svgBody) => new(
         $"<svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>{svgBody}</svg>");
 
+    private void _openActiveGroup()
+    {
+        var active = Menu.SelectMany(s => s.Items).FirstOrDefault(i => i.Children.Count > 0 && _isGroupActive(i));
+        if (active is not null)
+        {
+            _expanded.Add(active.Title);
+        }
+    }
+
     private void _onLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
-        => InvokeAsync(StateHasChanged);
+        => InvokeAsync(() =>
+        {
+            _openActiveGroup();
+            StateHasChanged();
+        });
 
     public void Dispose() => Navigation.LocationChanged -= _onLocationChanged;
 

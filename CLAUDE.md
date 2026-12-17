@@ -56,7 +56,7 @@ No MediatR pipeline behaviors are registered (no validation, logging, or transac
 
 **Presentation** — Two startup projects:
 - `PP-ERP.API` — REST API with Swagger (Swashbuckle). Controllers follow standard CRUD pattern at `api/{entity}`. Controllers use MediatR `ISender` to dispatch queries/commands.
-- `PP-ERP.WEB` — Blazor Server app with Syncfusion components (v26.2.9, Bootstrap 5 theme). Calls the API via `HttpClient`. Reusable generic components: `ListPage.razor` (grid pages) and `InfoPage.razor` (detail/edit pages).
+- `PP-ERP.WEB` — Blazor Server app with Syncfusion components (v26.2.9, Bootstrap 5 theme). The Syncfusion license key is registered in `Program.cs` from config `Syncfusion:LicenseKey` (user-secrets or env `Syncfusion__LicenseKey`); never commit the key. A v26 key is needed for package v26.x. Calls the API via `HttpClient`. Reusable generic components: `ListPage.razor` (grid pages) and `InfoPage.razor` (detail/edit pages).
 
 **DTO** (`PP-ERP.DTO`) — Shared data transfer objects. Convention: `RESULT_{ENTITY}_DTO` for responses, `PARAM_{ENTITY}_DTO` for requests. Organized by entity in subfolders (`Company/Results/`, `Company/Params/`). Also contains `Enums/PageMode.cs` (Create, View, Edit).
 
@@ -101,6 +101,7 @@ Located in `PP-ERP.WEB/Components/Layout/`:
 
 - All colors, spacing and component styles live in `PP-ERP.WEB/wwwroot/css/theme.css` as CSS variables (`--pp-navy`, `--pp-primary`, `--pp-teal`, `--pp-bg`, ...). It loads after Bootstrap and Syncfusion and restyles both, so pages should **not** hardcode hex colors or add page-level `<style>` blocks; use the classes below or add a variable.
 - Shell: `MainLayout` = `.pp-app` (sidebar with icon rail + topbar + `.pp-content`). The toggle button collapses the sidebar to the rail on desktop and slides it in on mobile (`wwwroot/js/pp-erp.js` → `ppErp.isMobile`, breakpoint 992px).
+- Menu groups start closed; only the group holding the current page opens.
 - Menu is data-driven: **new module → add an item to the `Menu` list in `NavMenu.razor`** (title, href, inner SVG of a 24x24 stroke icon, optional children).
 - Building blocks: `.pp-page-header` / `.pp-page-title` / `.pp-breadcrumb`, `.pp-card` (+ `-header`, `-title`, `-toolbar`, `-body`), `StatCard` (Variant `navy|blue|teal|light`), `StatusBadge` (document status FLEX code → colored pill), `.pp-badge-*`. `ListPage` and `InfoPage` already render the page header.
 - **List pages**: pass columns via `<Columns>` (not `<GridColumns>`) plus `ViewUrl` / `EditUrl` (`Func<TValue,string>`) and `OnDelete` (`EventCallback<TValue>`); `ListPage` then adds the "⋯" row menu and double-click → view. It also renders the "New {Title}" button, search box (grid search), print and filter-bar toggle. Render the name column as `<a class="pp-link" href="/{entity}/{id}">` and flags as `.pp-badge-*`.
