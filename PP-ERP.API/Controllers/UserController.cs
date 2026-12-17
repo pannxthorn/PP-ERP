@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using PP_ERP.Application.Exceptions;
 using PP_ERP.Application.Organization.User;
 using PP_ERP.DTO.User;
 
@@ -53,6 +54,14 @@ namespace PP_ERP.API.Controllers
                 var result = await _mediator.Send(new CommandCreateUser { Data = data });
                 return CreatedAtAction(nameof(GetById), new { id = result.USER_ID }, result);
             }
+            catch (ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (ConflictException ex)
+            {
+                return Conflict(ex.Message);
+            }
             catch (Exception ex)
             {
                 return StatusCode(500, ex.Message);
@@ -67,6 +76,14 @@ namespace PP_ERP.API.Controllers
                 var result = await _mediator.Send(new CommandUpdateUser { USER_ID = id, Data = data });
                 if (result == null) return NotFound();
                 return Ok(result);
+            }
+            catch (ValidationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (ConflictException ex)
+            {
+                return Conflict(ex.Message);
             }
             catch (Exception ex)
             {

@@ -32,6 +32,12 @@ namespace PP_ERP.Infrastructure.Configuration
             builder.Property(f => f.COMMENT)
                 .HasMaxLength(4000);
 
+            // Indexes
+            // Username must be unique among non-deleted users (soft-deleted rows may reuse the name)
+            builder.HasIndex(f => f.USERNAME)
+                .IsUnique()
+                .HasFilter("[IS_DELETE] = 0");
+
             builder.Property(f => f.ROW_UN)
                 .HasDefaultValueSql("NEWID()");
 

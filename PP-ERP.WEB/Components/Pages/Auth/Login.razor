@@ -1,0 +1,141 @@
+@page "/login"
+@layout EmptyLayout
+
+@using PP_ERP.DTO.Auth
+@using PP_ERP.WEB.Services.Auth
+@inject AuthService AuthService
+@inject AuthSession AuthSession
+@inject NavigationManager Navigation
+
+<PageTitle>เข้าสู่ระบบ - PP-ERP</PageTitle>
+
+<div class="login-wrapper">
+    <div class="login-card">
+        <div class="login-brand">
+            <svg width="36" height="36" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="28" height="28" rx="8" fill="#009ef7" />
+                <path d="M8 9h5v5H8V9zm7 0h5v5h-5V9zm-7 7h5v5H8v-5zm7 2.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0z" fill="white" />
+            </svg>
+            <span>PP-ERP</span>
+        </div>
+        <h1 class="login-title">เข้าสู่ระบบ</h1>
+
+        <EditForm Model="_model" OnValidSubmit="_handleLogin" FormName="login">
+            <div class="mb-3">
+                <label class="form-label" for="username">Username</label>
+                <InputText id="username" class="form-control" @bind-Value="_model.USERNAME" autocomplete="username" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">Password</label>
+                <InputText id="password" type="password" class="form-control" @bind-Value="_model.PASSWORD" autocomplete="current-password" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <div class="alert alert-danger py-2" role="alert">@_error</div>
+            }
+
+            <button type="submit" class="btn btn-primary w-100" disabled="@_isLoading">
+                @(_isLoading ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ")
+            </button>
+        </EditForm>
+    </div>
+</div>
+
+<style>
+    .login-wrapper {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f9fafb;
+        padding: 1rem;
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 400px;
+        background: #ffffff;
+        border: 1px solid #eff2f5;
+        border-radius: 12px;
+        padding: 2rem;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+    }
+
+    .login-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 700;
+        font-size: 1.25rem;
+        color: #181c32;
+        margin-bottom: 1.5rem;
+    }
+
+    .login-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-bottom: 1.25rem;
+        color: #181c32;
+    }
+</style>
+
+@code {
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    public string? ReturnUrl { get; set; }
+
+    private PARAM_LOGIN_DTO _model = new();
+    private string? _error;
+    private bool _isLoading;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        await AuthSession.InitializeAsync();
+        if (AuthSession.IsAuthenticated)
+        {
+            Navigation.NavigateTo(_safeReturnUrl());
+        }
+    }
+
+    private async Task _handleLogin()
+    {
+        _error = null;
+
+        if (string.IsNullOrWhiteSpace(_model.USERNAME) || string.IsNullOrEmpty(_model.PASSWORD))
+        {
+            _error = "กรุณากรอก Username และ Password";
+            return;
+        }
+
+        _isLoading = true;
+        try
+        {
+            var response = await AuthService.Login(_model);
+
+            if (response.IS_SUCCESS && response.DATA != null)
+            {
+                await AuthSession.SignInAsync(response.DATA);
+                Navigation.NavigateTo(_safeReturnUrl());
+                return;
+            }
+
+            _error = response.STATUS_CODE == System.Net.HttpStatusCode.Unauthorized
+                ? "Username หรือ Password ไม่ถูกต้อง"
+                : "ไม่สามารถเชื่อมต่อระบบได้ กรุณาลองใหม่อีกครั้ง";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    // Only allow redirects inside this app (no absolute URLs / protocol-relative URLs)
+    private string _safeReturnUrl()
+    {
+        if (string.IsNullOrEmpty(ReturnUrl)) return "";
+        if (ReturnUrl.Contains("://") || ReturnUrl.StartsWith("//") || ReturnUrl.StartsWith("\\")) return "";
+        return ReturnUrl.TrimStart('/');
+    }
+}

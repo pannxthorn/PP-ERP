@@ -1,3 +1,4 @@
+using PP_ERP.Application.Interfaces;
 using MediatR;
 using PP_ERP.Application.UnitOfWork;
 using PP_ERP.DTO.Branch;
@@ -7,10 +8,12 @@ namespace PP_ERP.Application.Organization.Branch
     public class CommandUpdateBranchHandler : IRequestHandler<CommandUpdateBranch, RESULT_BRANCH_DTO?>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly ICurrentUserService _currentUser;
 
-        public CommandUpdateBranchHandler(IUnitOfWork unitOfWork)
+        public CommandUpdateBranchHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
         {
             _unitOfWork = unitOfWork;
+            _currentUser = currentUser;
         }
 
         public async Task<RESULT_BRANCH_DTO?> Handle(CommandUpdateBranch request, CancellationToken cancellationToken)
@@ -32,7 +35,7 @@ namespace PP_ERP.Application.Organization.Branch
             entity.COMMENT = data.COMMENT;
             entity.IS_HEADQUARTER = data.IS_HEADQUARTER;
             entity.IS_ACTIVE = data.IS_ACTIVE;
-            entity.LAST_UPDATE_ID = 1; // TODO: replace with actual user id
+            entity.LAST_UPDATE_ID = _currentUser.USER_ID;
             entity.LAST_UPDATE_DATE = DateTime.Now;
 
             _unitOfWork.Branch.Update(entity);

@@ -475,6 +475,10 @@ namespace PP_ERP.Infrastructure.Migrations
 
                     b.HasIndex("COMPANY_ID");
 
+                    b.HasIndex("USERNAME")
+                        .IsUnique()
+                        .HasFilter("[IS_DELETE] = 0");
+
                     b.ToTable("SYS_USER", (string)null);
                 });
 
