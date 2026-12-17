@@ -28,7 +28,7 @@ namespace PP_ERP.Application.Organization.Vendor
 
             var data = request.Data;
             // ตั้งให้ออกรหัสอัตโนมัติ: รหัสแก้ไม่ได้ ใช้รหัสเดิมเสมอ
-            if (await _documentNumber.IsAutoAsync(DocumentTypes.Vendor))
+            if (await _documentNumber.IsAutoAsync(DocumentTypes.Vendor, _currentUser.BRANCH_ID))
                 data.VENDOR_CODE = entity.VENDOR_CODE;
 
             await VendorHelper.ValidateAsync(_unitOfWork, data, request.VENDOR_ID);

@@ -12,6 +12,9 @@ namespace PP_ERP.Domain.Entities
         public required string DOCUMENT_TYPE { get; set; }
 
         public bool IS_AUTO { get; set; }
+
+        /// <summary>true = ใช้กับทุกสาขา (รวมสาขาที่เพิ่มทีหลัง), false = เฉพาะสาขาใน BRANCHES</summary>
+        public bool ALL_BRANCHES { get; set; } = true;
         public string? PREFIX { get; set; }
         public required string FORMAT { get; set; }
         public int RUNNING_LENGTH { get; set; }
@@ -26,5 +29,7 @@ namespace PP_ERP.Domain.Entities
         public int LAST_UPDATE_ID { get; set; }
         public DateTime LAST_UPDATE_DATE { get; set; }
         public Guid ROW_UN { get; set; }
+
+        public virtual ICollection<DOCUMENT_RUNNING_SETTING_BRANCH> BRANCHES { get; set; } = new List<DOCUMENT_RUNNING_SETTING_BRANCH>();
     }
 }

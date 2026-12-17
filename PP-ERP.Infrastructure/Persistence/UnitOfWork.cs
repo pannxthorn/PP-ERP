@@ -26,6 +26,7 @@ namespace PP_ERP.Infrastructure.Persistence
         private IRepositories<COMPANY> _company;
         private IRepositories<DOCUMENT_RUNNING> _documentRunning;
         private IRepositories<DOCUMENT_RUNNING_SETTING> _documentRunningSetting;
+        private IRepositories<DOCUMENT_RUNNING_SETTING_BRANCH> _documentRunningSettingBranch;
         private IRepositories<FLEX> _flex;
         private IRepositories<FLEX_ITEM> _flexItem;
         private IRepositories<SYS_USER> _user;
@@ -59,6 +60,11 @@ namespace PP_ERP.Infrastructure.Persistence
         public IRepositories<DOCUMENT_RUNNING_SETTING> DocumentRunningSetting
         {
             get { return _documentRunningSetting ??= new Repositories<DOCUMENT_RUNNING_SETTING>(_context); }
+        }
+
+        public IRepositories<DOCUMENT_RUNNING_SETTING_BRANCH> DocumentRunningSettingBranch
+        {
+            get { return _documentRunningSettingBranch ??= new Repositories<DOCUMENT_RUNNING_SETTING_BRANCH>(_context); }
         }
 
         public IRepositories<FLEX> Flex

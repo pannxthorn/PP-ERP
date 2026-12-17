@@ -17,14 +17,35 @@ namespace PP_ERP.Application.Organization.DocumentRunning
         {
             var saved = (await unitOfWork.DocumentRunningSetting.GetManyAsync(x => !x.IS_DELETE))
                 .ToDictionary(x => x.DOCUMENT_TYPE, StringComparer.OrdinalIgnoreCase);
+            var branches = await GetBranchesAsync(unitOfWork);
 
             return DocumentRunningCatalog.Types
-                .Select(t => ToResult(t, saved.GetValueOrDefault(t.DOCUMENT_TYPE)))
+                .Select(t => ToResult(t, saved.GetValueOrDefault(t.DOCUMENT_TYPE), branches))
                 .ToList();
         }
 
-        public static RESULT_DOCUMENT_RUNNING_SETTING_DTO ToResult(DOCUMENT_RUNNING_TYPE_DTO type, DOCUMENT_RUNNING_SETTING? saved)
+        public static async Task<RESULT_DOCUMENT_RUNNING_SETTING_DTO> GetResultAsync(IUnitOfWork unitOfWork, DOCUMENT_RUNNING_TYPE_DTO type)
         {
+            var saved = await unitOfWork.DocumentRunningSetting.GetAsync(x => x.DOCUMENT_TYPE == type.DOCUMENT_TYPE && !x.IS_DELETE);
+            return ToResult(type, saved, saved == null ? new() : await GetBranchesAsync(unitOfWork, saved.DOCUMENT_RUNNING_SETTING_ID));
+        }
+
+        /// <summary>สาขาที่เลือกไว้ของแต่ละ setting: SETTING_ID → (BRANCH_ID, ชื่อสาขา)</summary>
+        private static async Task<Dictionary<int, List<(int Id, string Name)>>> GetBranchesAsync(IUnitOfWork unitOfWork, int? settingId = null)
+        {
+            var rows = await unitOfWork.DocumentRunningSettingBranch.GetManyAsync(
+                x => x.IS_ACTIVE && !x.IS_DELETE && (settingId == null || x.DOCUMENT_RUNNING_SETTING_ID == settingId),
+                x => new { x.DOCUMENT_RUNNING_SETTING_ID, x.BRANCH_ID, x.BRANCH.BRANCH_NAME });
+
+            return rows
+                .GroupBy(x => x.DOCUMENT_RUNNING_SETTING_ID)
+                .ToDictionary(g => g.Key, g => g.Select(x => (x.BRANCH_ID, x.BRANCH_NAME)).OrderBy(x => x.BRANCH_NAME).ToList());
+        }
+
+        public static RESULT_DOCUMENT_RUNNING_SETTING_DTO ToResult(DOCUMENT_RUNNING_TYPE_DTO type, DOCUMENT_RUNNING_SETTING? saved,
+                                                                   Dictionary<int, List<(int Id, string Name)>> branches)
+        {
+            var selected = saved != null ? branches.GetValueOrDefault(saved.DOCUMENT_RUNNING_SETTING_ID) ?? new() : new();
             var result = new RESULT_DOCUMENT_RUNNING_SETTING_DTO
             {
                 DOCUMENT_TYPE = type.DOCUMENT_TYPE,
@@ -32,6 +53,9 @@ namespace PP_ERP.Application.Organization.DocumentRunning
                 GROUP_NAME = type.GROUP_NAME,
                 SCOPE = type.SCOPE,
                 IS_AUTO = saved?.IS_AUTO ?? type.DEFAULT_IS_AUTO,
+                ALL_BRANCHES = saved?.ALL_BRANCHES ?? true,
+                BRANCH_IDS = selected.Select(x => x.Id).ToList(),
+                BRANCH_NAMES = selected.Count > 0 ? string.Join(", ", selected.Select(x => x.Name)) : null,
                 PREFIX = saved != null ? saved.PREFIX : type.DEFAULT_PREFIX,
                 FORMAT = saved?.FORMAT ?? type.DEFAULT_FORMAT,
                 RUNNING_LENGTH = saved?.RUNNING_LENGTH ?? type.DEFAULT_RUNNING_LENGTH,
@@ -66,6 +90,9 @@ namespace PP_ERP.Application.Organization.DocumentRunning
 
             if (type.SCOPE == DocumentRunningScopes.Global && format.Contains("{BRANCH}", StringComparison.Ordinal))
                 throw new ValidationException("รหัส master data ใช้ร่วมทุกสาขา จึงใช้ {BRANCH} ไม่ได้");
+
+            if (data.IS_AUTO && !data.ALL_BRANCHES && (data.BRANCH_IDS == null || data.BRANCH_IDS.Count == 0))
+                throw new ValidationException("กรุณาเลือกสาขาที่ใช้เลขที่อัตโนมัติอย่างน้อย 1 สาขา หรือเลือก \"ทุกสาขา\"");
 
             var sample = DocumentNumberFormatter.Format(format, data.PREFIX?.Trim(), DateTime.Now, 1, data.RUNNING_LENGTH, "BRANCH");
             if (sample.Length > MaxNumberLength)

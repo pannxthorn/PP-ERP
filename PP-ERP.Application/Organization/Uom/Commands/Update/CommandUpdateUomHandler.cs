@@ -28,7 +28,7 @@ namespace PP_ERP.Application.Organization.Uom
 
             var data = request.Data;
             // ตั้งให้ออกรหัสอัตโนมัติ: รหัสแก้ไม่ได้ ใช้รหัสเดิมเสมอ
-            if (await _documentNumber.IsAutoAsync(DocumentTypes.Uom))
+            if (await _documentNumber.IsAutoAsync(DocumentTypes.Uom, _currentUser.BRANCH_ID))
                 data.UOM_CODE = entity.UOM_CODE;
 
             await UomHelper.ValidateAsync(_unitOfWork, data, request.UOM_ID);

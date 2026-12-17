@@ -18,8 +18,7 @@ namespace PP_ERP.Application.Organization.DocumentRunning
             var type = DocumentRunningCatalog.Find(request.DOCUMENT_TYPE);
             if (type == null) return null;
 
-            var saved = await _unitOfWork.DocumentRunningSetting.GetAsync(x => x.DOCUMENT_TYPE == type.DOCUMENT_TYPE && !x.IS_DELETE);
-            return DocumentRunningSettingHelper.ToResult(type, saved);
+            return await DocumentRunningSettingHelper.GetResultAsync(_unitOfWork, type);
         }
     }
 }

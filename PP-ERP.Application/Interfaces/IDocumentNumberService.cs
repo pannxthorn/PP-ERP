@@ -30,8 +30,9 @@ namespace PP_ERP.Application.Interfaces
                                    CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// true = ประเภทนี้ตั้งให้ระบบสร้างรหัสเอง (หน้าจอปิดช่อง Code และ API ไม่รับรหัสจากผู้ใช้)
+        /// true = ประเภทนี้ตั้งให้ระบบสร้างรหัสเอง สำหรับสาขานี้ (หน้าจอปิดช่อง Code และ API ไม่รับรหัสจากผู้ใช้)
+        /// ตั้งไว้ "ทุกสาขา" = true เสมอ, ตั้งไว้เฉพาะบางสาขา = true เมื่อ branchId อยู่ในรายการ (null = false)
         /// </summary>
-        Task<bool> IsAutoAsync(string documentType, CancellationToken cancellationToken = default);
+        Task<bool> IsAutoAsync(string documentType, int? branchId, CancellationToken cancellationToken = default);
     }
 }

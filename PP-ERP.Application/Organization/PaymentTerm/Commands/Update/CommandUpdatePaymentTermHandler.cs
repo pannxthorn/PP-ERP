@@ -28,7 +28,7 @@ namespace PP_ERP.Application.Organization.PaymentTerm
 
             var data = request.Data;
             // ตั้งให้ออกรหัสอัตโนมัติ: รหัสแก้ไม่ได้ ใช้รหัสเดิมเสมอ
-            if (await _documentNumber.IsAutoAsync(DocumentTypes.PaymentTerm))
+            if (await _documentNumber.IsAutoAsync(DocumentTypes.PaymentTerm, _currentUser.BRANCH_ID))
                 data.PAYMENT_TERM_CODE = entity.PAYMENT_TERM_CODE;
 
             await PaymentTermHelper.ValidateAsync(_unitOfWork, data, request.PAYMENT_TERM_ID);

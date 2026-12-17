@@ -23,7 +23,7 @@ namespace PP_ERP.Application.Organization.PaymentTerm
         public async Task<RESULT_PAYMENT_TERM_DTO> Handle(CommandCreatePaymentTerm request, CancellationToken cancellationToken)
         {
             var data = request.Data;
-            var autoCode = await _documentNumber.IsAutoAsync(DocumentTypes.PaymentTerm);
+            var autoCode = await _documentNumber.IsAutoAsync(DocumentTypes.PaymentTerm, _currentUser.BRANCH_ID);
 
             // เลขรันถูกจองใน transaction เดียวกับการบันทึก ถ้าบันทึกไม่ผ่าน เลขจะไม่ถูกใช้
             return await _unitOfWork.ExecuteInTransactionAsync(async () =>

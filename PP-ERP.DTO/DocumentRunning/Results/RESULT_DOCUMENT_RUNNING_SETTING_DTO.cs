@@ -11,6 +11,13 @@ namespace PP_ERP.DTO.DocumentRunning
 
         /// <summary>true = ระบบสร้างรหัส/เลขที่ให้ และปิดช่อง Code ในหน้าจอ</summary>
         public bool IS_AUTO { get; set; }
+
+        /// <summary>true = ใช้เลขอัตโนมัติทุกสาขา, false = เฉพาะ BRANCH_IDS</summary>
+        public bool ALL_BRANCHES { get; set; } = true;
+        public List<int> BRANCH_IDS { get; set; } = new();
+
+        /// <summary>ชื่อสาขาที่เลือก (คั่นด้วย , ) สำหรับแสดงในตาราง</summary>
+        public string? BRANCH_NAMES { get; set; }
         public string? PREFIX { get; set; }
         public string FORMAT { get; set; } = string.Empty;
         public int RUNNING_LENGTH { get; set; }

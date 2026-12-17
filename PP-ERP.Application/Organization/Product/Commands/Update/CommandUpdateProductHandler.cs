@@ -28,7 +28,7 @@ namespace PP_ERP.Application.Organization.Product
 
             var data = request.Data;
             // ตั้งให้ออกรหัสอัตโนมัติ: รหัสแก้ไม่ได้ ใช้รหัสเดิมเสมอ
-            if (await _documentNumber.IsAutoAsync(DocumentTypes.Product))
+            if (await _documentNumber.IsAutoAsync(DocumentTypes.Product, _currentUser.BRANCH_ID))
                 data.PRODUCT_CODE = entity.PRODUCT_CODE;
 
             await ProductHelper.ValidateAsync(_unitOfWork, data, request.PRODUCT_ID);

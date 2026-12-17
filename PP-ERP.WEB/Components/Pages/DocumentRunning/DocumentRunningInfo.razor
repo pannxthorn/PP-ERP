@@ -4,17 +4,23 @@
 @using PP_ERP.DTO.DocumentRunning
 @using PP_ERP.DTO.Enums
 @using PP_ERP.WEB.Services.DocumentRunning
+@using PP_ERP.DTO.Branch
+@using PP_ERP.DTO.Company
+@using PP_ERP.WEB.Services.Branch
+@using PP_ERP.WEB.Services.Company
 @using PP_ERP.WEB.Services.Ui
 @using Syncfusion.Blazor.Buttons
 @using Syncfusion.Blazor.DropDowns
 @inject NavigationManager Navigation
 @inject ToastService Toast
 @inject DocumentRunningService DocumentRunningService
+@inject BranchService BranchService
+@inject CompanyService CompanyService
 
 <InfoPage Title="@_getTitle()"
-          Breadcrumb="Setting > เลขที่เอกสารอัตโนมัติ > ตั้งค่า"
+          Breadcrumb="ตั้งค่า > เลขที่เอกสารอัตโนมัติ > รายละเอียด"
           Mode="@CurrentMode"
-          InfoLabel="Type#"
+          InfoLabel="ประเภท#"
           InfoValue="@Setting.DOCUMENT_TYPE"
           IsLoading="@IsLoading"
           OnSaveAsync="_handleSave"
@@ -27,17 +33,70 @@
             <div class="row g-3">
                 <div class="col-md-12">
                     <div class="pp-field">
-                        <label class="form-label">ช่อง Code ในหน้า @Setting.DOCUMENT_NAME</label>
+                        <label class="form-label">ช่องรหัสในหน้า @Setting.DOCUMENT_NAME</label>
                         <SfCheckBox TChecked="bool"
                                     Checked="@Model.IS_AUTO"
                                     CheckedChanged="@((bool val) => Model.IS_AUTO = val)"
                                     Disabled="@IsReadOnly"
-                                    Label="ใช้เลขที่อัตโนมัติ (ปิดช่อง Code ให้ระบบสร้างรหัสตอนบันทึก)" />
+                                    Label="ใช้เลขที่อัตโนมัติ (ปิดช่องรหัส ให้ระบบสร้างรหัสตอนบันทึก)" />
                     </div>
                 </div>
+                @if (Model.IS_AUTO)
+                {
+                    <div class="col-md-12">
+                        <div class="pp-field pp-branch-scope @_errors.Css("BRANCH_IDS")">
+                            <label class="form-label">ใช้กับสาขา</label>
+                            <div class="pp-scope-options">
+                                <label class="pp-scope-option">
+                                    <input type="radio" name="branch-scope" checked="@Model.ALL_BRANCHES" disabled="@IsReadOnly"
+                                           @onchange="() => Model.ALL_BRANCHES = true" />
+                                    ทุกสาขา <span class="text-muted small">(รวมสาขาที่เพิ่มทีหลัง)</span>
+                                </label>
+                                <label class="pp-scope-option">
+                                    <input type="radio" name="branch-scope" checked="@(!Model.ALL_BRANCHES)" disabled="@IsReadOnly"
+                                           @onchange="() => Model.ALL_BRANCHES = false" />
+                                    เลือกบางสาขา
+                                </label>
+                            </div>
+                            @if (!Model.ALL_BRANCHES)
+                            {
+                                @foreach (var group in BranchGroups)
+                                {
+                                    <div class="pp-branch-group">
+                                        <div class="pp-branch-group-title">
+                                            @group.Key
+                                            @if (!IsReadOnly)
+                                            {
+                                                <button type="button" class="pp-link-btn" @onclick="() => _toggleGroup(group)">
+                                                    @(group.All(b => Model.BRANCH_IDS.Contains(b.BRANCH_ID)) ? "ไม่เลือกทั้งหมด" : "เลือกทั้งหมด")
+                                                </button>
+                                            }
+                                        </div>
+                                        <div class="pp-branch-list">
+                                            @foreach (var branch in group)
+                                            {
+                                                <SfCheckBox TChecked="bool"
+                                                            Checked="@Model.BRANCH_IDS.Contains(branch.BRANCH_ID)"
+                                                            CheckedChanged="@((bool val) => _toggleBranch(branch.BRANCH_ID, val))"
+                                                            Disabled="@IsReadOnly"
+                                                            Label="@($"{branch.BRANCH_NAME} ({branch.BRANCH_CODE})")" />
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                                @if (BranchList.Count == 0)
+                                {
+                                    <div class="text-muted small">ยังไม่มีสาขาในระบบ</div>
+                                }
+                            }
+                        </div>
+                        <FieldError Errors="_errors" Key="BRANCH_IDS" />
+                        <div class="text-muted small mt-1">สาขาที่ไม่ได้เลือกจะพิมพ์รหัสเองตามปกติ รูปแบบเลขด้านล่างใช้ร่วมกันทุกสาขาที่เลือก</div>
+                    </div>
+                }
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("PREFIX")">
-                        <label class="form-label">Prefix</label>
+                        <label class="form-label">คำนำหน้า (Prefix)</label>
                         <SfTextBox Value="@Model.PREFIX" ValueChanged="@((string v) => Model.PREFIX = v)" ValueExpression="@(() => Model.PREFIX)"
                                    Input="@((InputEventArgs e) => Model.PREFIX = e.Value)" Readonly="@IsReadOnly" />
                     </div>
@@ -107,7 +166,7 @@
     </ChildContent>
 
     <StatusContent>
-        <span class="pp-badge @(Model.IS_AUTO ? "pp-badge-teal" : "pp-badge-navy")">@(Model.IS_AUTO ? "อัตโนมัติ" : "พิมพ์เอง")</span>
+        <span class="pp-badge @(Model.IS_AUTO ? "pp-badge-teal" : "pp-badge-navy")">@(!Model.IS_AUTO ? "พิมพ์เอง" : Model.ALL_BRANCHES ? "อัตโนมัติ ทุกสาขา" : $"อัตโนมัติ {Model.BRANCH_IDS.Count} สาขา")</span>
     </StatusContent>
 
 </InfoPage>
@@ -123,6 +182,12 @@
         .ToList();
 
     private RESULT_DOCUMENT_RUNNING_SETTING_DTO Setting { get; set; } = new();
+    private List<RESULT_BRANCH_DTO> BranchList { get; set; } = new();
+    private Dictionary<int, string> CompanyNames { get; set; } = new();
+
+    private IEnumerable<IGrouping<string, RESULT_BRANCH_DTO>> BranchGroups => BranchList
+        .OrderBy(b => CompanyNames.GetValueOrDefault(b.COMPANY_ID)).ThenByDescending(b => b.IS_HEADQUARTER).ThenBy(b => b.BRANCH_NAME)
+        .GroupBy(b => CompanyNames.GetValueOrDefault(b.COMPANY_ID) ?? $"บริษัท #{b.COMPANY_ID}");
     private PARAM_DOCUMENT_RUNNING_SETTING_DTO Model { get; set; } = new();
     private PageMode CurrentMode { get; set; }
     private bool IsLoading { get; set; } = false;
@@ -142,7 +207,36 @@
         var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
         _errors.Clear();
         CurrentMode = uri.AbsolutePath.EndsWith("/edit", StringComparison.OrdinalIgnoreCase) ? PageMode.Edit : PageMode.View;
+        await _loadBranches();
         await _load();
+    }
+
+    private async Task _loadBranches()
+    {
+        var branchResponse = await BranchService.GetAllBranch();
+        if (branchResponse.IS_SUCCESS && branchResponse.DATA != null)
+        {
+            BranchList = branchResponse.DATA;
+        }
+
+        var companyResponse = await CompanyService.GetAllCompany();
+        if (companyResponse.IS_SUCCESS && companyResponse.DATA != null)
+        {
+            CompanyNames = companyResponse.DATA.ToDictionary(c => c.COMPANY_ID, c => c.COMPANY_NAME);
+        }
+    }
+
+    private void _toggleBranch(int branchId, bool selected)
+    {
+        if (selected && !Model.BRANCH_IDS.Contains(branchId)) Model.BRANCH_IDS.Add(branchId);
+        if (!selected) Model.BRANCH_IDS.Remove(branchId);
+    }
+
+    private void _toggleGroup(IEnumerable<RESULT_BRANCH_DTO> group)
+    {
+        var ids = group.Select(b => b.BRANCH_ID).ToList();
+        var selectAll = !ids.All(Model.BRANCH_IDS.Contains);
+        foreach (var id in ids) _toggleBranch(id, selectAll);
     }
 
     private async Task _load()
@@ -157,6 +251,8 @@
             Model = new PARAM_DOCUMENT_RUNNING_SETTING_DTO
             {
                 IS_AUTO = Setting.IS_AUTO,
+                ALL_BRANCHES = Setting.ALL_BRANCHES,
+                BRANCH_IDS = Setting.BRANCH_IDS.ToList(),
                 PREFIX = Setting.PREFIX,
                 FORMAT = Setting.FORMAT,
                 RUNNING_LENGTH = Setting.RUNNING_LENGTH,
@@ -187,6 +283,10 @@
         if (Model.RUNNING_LENGTH < 1 || Model.RUNNING_LENGTH > DocumentNumberFormatter.MaxRunningLength)
         {
             _errors.Set("RUNNING_LENGTH", $"1 ถึง {DocumentNumberFormatter.MaxRunningLength} หลัก");
+        }
+        if (Model.IS_AUTO && !Model.ALL_BRANCHES && Model.BRANCH_IDS.Count == 0)
+        {
+            _errors.Set("BRANCH_IDS", "เลือกอย่างน้อย 1 สาขา หรือเลือก \"ทุกสาขา\"");
         }
         if (_errors.Any)
         {

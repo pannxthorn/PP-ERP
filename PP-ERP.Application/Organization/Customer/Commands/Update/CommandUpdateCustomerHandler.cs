@@ -28,7 +28,7 @@ namespace PP_ERP.Application.Organization.Customer
 
             var data = request.Data;
             // ตั้งให้ออกรหัสอัตโนมัติ: รหัสแก้ไม่ได้ ใช้รหัสเดิมเสมอ
-            if (await _documentNumber.IsAutoAsync(DocumentTypes.Customer))
+            if (await _documentNumber.IsAutoAsync(DocumentTypes.Customer, _currentUser.BRANCH_ID))
                 data.CUSTOMER_CODE = entity.CUSTOMER_CODE;
 
             await CustomerHelper.ValidateAsync(_unitOfWork, data, request.CUSTOMER_ID);

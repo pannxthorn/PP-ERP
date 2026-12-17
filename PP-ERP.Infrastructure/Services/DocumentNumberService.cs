@@ -32,10 +32,25 @@ namespace PP_ERP.Infrastructure.Services
                                           CancellationToken cancellationToken = default)
             => GenerateCoreAsync(null, null, documentType, documentDate, userId, cancellationToken);
 
-        public async Task<bool> IsAutoAsync(string documentType, CancellationToken cancellationToken = default)
+        public async Task<bool> IsAutoAsync(string documentType, int? branchId, CancellationToken cancellationToken = default)
         {
-            var setting = await GetSettingAsync(Normalize(documentType), cancellationToken);
-            return setting.IsAuto;
+            documentType = Normalize(documentType);
+
+            var saved = await _context.DOCUMENT_RUNNING_SETTING
+                .AsNoTracking()
+                .Where(x => x.DOCUMENT_TYPE == documentType && !x.IS_DELETE)
+                .Select(x => new
+                {
+                    x.IS_AUTO,
+                    x.ALL_BRANCHES,
+                    HasBranch = branchId != null && x.BRANCHES.Any(b => b.BRANCH_ID == branchId && b.IS_ACTIVE && !b.IS_DELETE)
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (saved == null)
+                return DocumentRunningCatalog.Find(documentType)?.DEFAULT_IS_AUTO ?? true;
+
+            return saved.IS_AUTO && (saved.ALL_BRANCHES || saved.HasBranch);
         }
 
         private async Task<string> GenerateCoreAsync(int? companyId, int? branchId, string documentType, DateTime documentDate, int userId,

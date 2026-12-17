@@ -23,7 +23,7 @@ namespace PP_ERP.Application.Organization.Customer
         public async Task<RESULT_CUSTOMER_DTO> Handle(CommandCreateCustomer request, CancellationToken cancellationToken)
         {
             var data = request.Data;
-            var autoCode = await _documentNumber.IsAutoAsync(DocumentTypes.Customer);
+            var autoCode = await _documentNumber.IsAutoAsync(DocumentTypes.Customer, _currentUser.BRANCH_ID);
 
             // เลขรันถูกจองใน transaction เดียวกับการบันทึก ถ้าบันทึกไม่ผ่าน เลขจะไม่ถูกใช้
             return await _unitOfWork.ExecuteInTransactionAsync(async () =>

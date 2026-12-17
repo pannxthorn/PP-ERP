@@ -18,11 +18,13 @@ namespace PP_ERP.API.Controllers
     {
         private readonly IMediator _mediator;
         private readonly IDocumentNumberService _documentNumber;
+        private readonly ICurrentUserService _currentUser;
 
-        public DocumentRunningController(IMediator mediator, IDocumentNumberService documentNumber)
+        public DocumentRunningController(IMediator mediator, IDocumentNumberService documentNumber, ICurrentUserService currentUser)
         {
             _mediator = mediator;
             _documentNumber = documentNumber;
+            _currentUser = currentUser;
         }
 
         [HttpGet]
@@ -57,15 +59,15 @@ namespace PP_ERP.API.Controllers
         }
 
         /// <summary>
-        /// หน้า Info ของแต่ละโมดูลใช้ถามว่าต้องปิดช่อง Code หรือไม่ (ต้อง login แต่ไม่ต้องมีสิทธิ์หน้าตั้งค่า)
+        /// หน้า Info ของแต่ละโมดูลใช้ถามว่าต้องปิดช่อง Code หรือไม่ สำหรับสาขาปัจจุบัน (ต้อง login แต่ไม่ต้องมีสิทธิ์หน้าตั้งค่า)
         /// </summary>
         [HttpGet("{type}/auto")]
-        public async Task<ActionResult<bool>> IsAuto(string type)
+        public async Task<ActionResult<bool>> IsAuto(string type, [FromQuery] int? branchId = null)
         {
             try
             {
                 if (DocumentRunningCatalog.Find(type) == null) return NotFound();
-                return Ok(await _documentNumber.IsAutoAsync(type));
+                return Ok(await _documentNumber.IsAutoAsync(type, branchId ?? _currentUser.BRANCH_ID));
             }
             catch (Exception ex)
             {
