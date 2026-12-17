@@ -1,0 +1,252 @@
+@page "/product/create"
+@page "/product/{Id}"
+@page "/product/{Id}/edit"
+
+@using PP_ERP.DTO.Product
+@using PP_ERP.DTO.Enums
+@using PP_ERP.WEB.Services.Product
+@using PP_ERP.WEB.Services.Base
+@using PP_ERP.DTO.Uom
+@using PP_ERP.WEB.Services.Uom
+@using Syncfusion.Blazor.Buttons
+@using Syncfusion.Blazor.DropDowns
+@inject NavigationManager Navigation
+@inject ProductService ProductService
+@inject UomService UomService
+
+<InfoPage Title="@_getTitle()"
+          Breadcrumb="Master Data > Product > ข้อมูลสินค้า"
+          Mode="@CurrentMode"
+          InfoLabel="Code#"
+          InfoValue="@Model.PRODUCT_CODE"
+          IsLoading="@IsLoading"
+          OnSave="_handleSave"
+          OnEdit="_handleEdit"
+          OnDelete="_handleDelete"
+          OnBack="_handleBack">
+
+    <ChildContent>
+        @if (!string.IsNullOrEmpty(ErrorMessage))
+        {
+            <div class="alert alert-danger py-2">@ErrorMessage</div>
+        }
+
+        <InfoSection Title="ทั่วไป">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Product Code <span class="text-danger">*</span></label>
+                        <SfTextBox @bind-Value="Model.PRODUCT_CODE" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Product Name <span class="text-danger">*</span></label>
+                        <SfTextBox @bind-Value="Model.PRODUCT_NAME" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Product Name (EN)</label>
+                        <SfTextBox @bind-Value="Model.PRODUCT_NAME_ENG" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Barcode</label>
+                        <SfTextBox @bind-Value="Model.BARCODE" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Unit (UOM) <span class="text-danger">*</span></label>
+                        <SfDropDownList TValue="int" TItem="RESULT_UOM_DTO"
+                                        Value="@Model.UOM_ID"
+                                        ValueChanged="@((int val) => Model.UOM_ID = val)"
+                                        DataSource="@UomList"
+                                        Placeholder="เลือกUnit (UOM)"
+                                        AllowFiltering="true"
+                                        ShowClearButton="false"
+                                        Enabled="@(!IsReadOnly)">
+                            <DropDownListFieldSettings Text="UOM_NAME" Value="UOM_ID" />
+                        </SfDropDownList>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Stock Item</label>
+                        <div><SfCheckBox Label="ตัดสต็อก (สินค้าคงคลัง)" TChecked="bool" Checked="@Model.IS_STOCK_ITEM" CheckedChanged="@((bool val) => Model.IS_STOCK_ITEM = val)" Disabled="@IsReadOnly" /></div>
+                    </div>
+                </div>
+            </div>
+        </InfoSection>
+        <InfoSection Title="ราคา">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Purchase Price</label>
+                        <SfNumericTextBox TValue="decimal" @bind-Value="Model.PURCHASE_PRICE" Min="0" Format="N2" Readonly="@IsReadOnly" ShowSpinButton="false" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Sale Price</label>
+                        <SfNumericTextBox TValue="decimal" @bind-Value="Model.SALE_PRICE" Min="0" Format="N2" Readonly="@IsReadOnly" ShowSpinButton="false" />
+                    </div>
+                </div>
+            </div>
+        </InfoSection>
+        <InfoSection Title="อื่นๆ">
+            <div class="row g-3">
+                <div class="col-md-12">
+                    <div class="pp-field">
+                        <label class="form-label">Comment</label>
+                        <SfTextBox @bind-Value="Model.COMMENTS" Readonly="@IsReadOnly" Multiline="true" />
+                    </div>
+                </div>
+            </div>
+        </InfoSection>
+    </ChildContent>
+
+    <StatusContent>
+        <SfCheckBox Label="" TChecked="bool"
+                    Checked="@Model.IS_ACTIVE"
+                    CheckedChanged="@((bool val) => Model.IS_ACTIVE = val)"
+                    Disabled="@IsReadOnly" />
+    </StatusContent>
+
+</InfoPage>
+
+@code
+{
+    [Parameter] public string? Id { get; set; }
+
+    private PARAM_PRODUCT_DTO Model { get; set; } = new();
+    private List<RESULT_UOM_DTO> UomList { get; set; } = new();
+    private PageMode CurrentMode { get; set; }
+    private bool IsLoading { get; set; } = false;
+    private string? ErrorMessage { get; set; }
+    private bool IsReadOnly => CurrentMode == PageMode.View;
+
+    private string _getTitle()
+    {
+        return CurrentMode switch
+        {
+            PageMode.Create => "เพิ่มข้อมูลสินค้า",
+            PageMode.Edit => "แก้ไขข้อมูลสินค้า",
+            _ => "ข้อมูลสินค้า"
+        };
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        ErrorMessage = null;
+
+        await _loadLookups();
+
+        if (string.IsNullOrEmpty(Id))
+        {
+            CurrentMode = PageMode.Create;
+            Model = new PARAM_PRODUCT_DTO { IS_ACTIVE = true };
+        }
+        else if (uri.AbsolutePath.EndsWith("/edit", StringComparison.OrdinalIgnoreCase))
+        {
+            CurrentMode = PageMode.Edit;
+            await _load();
+        }
+        else
+        {
+            CurrentMode = PageMode.View;
+            await _load();
+        }
+    }
+
+    private async Task _loadLookups()
+    {
+        var uomResponse = await UomService.GetAllUom();
+        if (uomResponse.IS_SUCCESS && uomResponse.DATA != null)
+        {
+            UomList = uomResponse.DATA;
+        }
+    }
+
+    private async Task _load()
+    {
+        if (!int.TryParse(Id, out var id)) return;
+
+        IsLoading = true;
+        var response = await ProductService.GetProductById(id);
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            var data = response.DATA;
+            Model = new PARAM_PRODUCT_DTO
+            {
+                PRODUCT_ID = data.PRODUCT_ID,
+                PRODUCT_CODE = data.PRODUCT_CODE,
+                PRODUCT_NAME = data.PRODUCT_NAME,
+                PRODUCT_NAME_ENG = data.PRODUCT_NAME_ENG,
+                BARCODE = data.BARCODE,
+                UOM_ID = data.UOM_ID,
+                IS_STOCK_ITEM = data.IS_STOCK_ITEM,
+                PURCHASE_PRICE = data.PURCHASE_PRICE,
+                SALE_PRICE = data.SALE_PRICE,
+                COMMENTS = data.COMMENTS,
+                IS_ACTIVE = data.IS_ACTIVE
+            };
+        }
+        IsLoading = false;
+    }
+
+    private async Task _handleSave()
+    {
+        ErrorMessage = null;
+
+        if (CurrentMode == PageMode.Create)
+        {
+            var response = await ProductService.CreateProduct(Model);
+            await _afterSave(response.IS_SUCCESS, response.RESULT_CONTENT);
+        }
+        else if (CurrentMode == PageMode.Edit && int.TryParse(Id, out var id))
+        {
+            var response = await ProductService.UpdateProduct(id, Model);
+            await _afterSave(response.IS_SUCCESS, response.RESULT_CONTENT);
+        }
+    }
+
+    private async Task _afterSave(bool isSuccess, HttpContent? content)
+    {
+        if (isSuccess)
+        {
+            Navigation.NavigateTo("/product");
+            return;
+        }
+
+        ErrorMessage = await ApiError.ReadAsync(content, "บันทึกไม่สำเร็จ");
+    }
+
+    private void _handleEdit()
+    {
+        CurrentMode = PageMode.Edit;
+    }
+
+    private async Task _handleDelete()
+    {
+        if (!int.TryParse(Id, out var id)) return;
+
+        ErrorMessage = null;
+        var response = await ProductService.DeleteProduct(id);
+        if (response.IS_SUCCESS)
+        {
+            Navigation.NavigateTo("/product");
+            return;
+        }
+
+        ErrorMessage = await ApiError.ReadAsync(response.RESULT_CONTENT, "ลบไม่สำเร็จ");
+    }
+
+    private void _handleBack()
+    {
+        Navigation.NavigateTo("/product");
+    }
+}

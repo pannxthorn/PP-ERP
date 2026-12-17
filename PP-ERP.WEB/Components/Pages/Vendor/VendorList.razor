@@ -1,0 +1,81 @@
+@page "/vendor"
+@using PP_ERP.DTO.Vendor
+@using PP_ERP.WEB.Services.Vendor
+@inject VendorService VendorService
+
+<ListPage TValue="RESULT_VENDOR_DTO"
+          DataSource="@DataSource"
+          Title="Vendor"
+          Breadcrumb="Master Data > Vendor"
+          CreateUrl="/vendor/create"
+          IsLoading="@IsLoading"
+          ViewUrl="@(x => $"/vendor/{x.VENDOR_ID}")"
+          EditUrl="@(x => $"/vendor/{x.VENDOR_ID}/edit")"
+          OnDelete="@((RESULT_VENDOR_DTO x) => _handleDelete(x.VENDOR_ID))">
+    <Columns>
+        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.VENDOR_CODE)" HeaderText="Code" Width="130"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.VENDOR_NAME)" HeaderText="Vendor Name" Width="250">
+            <Template>
+                @{
+                    var item = (context as RESULT_VENDOR_DTO);
+                    if (item != null)
+                    {
+                        <a class="pp-link" href="/vendor/@item.VENDOR_ID">@item.VENDOR_NAME</a>
+                    }
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.TAX_NO)" HeaderText="Tax ID" Width="150"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.CONTACT_NAME)" HeaderText="Contact" Width="160"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.PHONE)" HeaderText="Phone" Width="140"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.PAYMENT_TERM_NAME)" HeaderText="Payment Term" Width="160"></GridColumn>
+        <GridColumn HeaderText="Status" Width="110" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+            <Template>
+                @{
+                    var item = (context as RESULT_VENDOR_DTO);
+                    if (item != null)
+                    {
+                        <span class="pp-badge @(item.IS_ACTIVE ? "pp-badge-success" : "pp-badge-danger")">@(item.IS_ACTIVE ? "Active" : "Inactive")</span>
+                    }
+                }
+            </Template>
+        </GridColumn>
+    </Columns>
+</ListPage>
+
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <div class="alert alert-danger py-2 mt-2">@ErrorMessage</div>
+}
+
+@code
+{
+    public List<RESULT_VENDOR_DTO> DataSource { get; set; } = new();
+    public bool IsLoading { get; set; } = true;
+    private string? ErrorMessage { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = true;
+        // แสดงรายการที่ปิดใช้งานด้วย เพื่อให้เปิดกลับมาใช้ได้
+        var response = await VendorService.GetAllVendor(includeInactive: true);
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            DataSource = response.DATA;
+        }
+        IsLoading = false;
+    }
+
+    private async Task _handleDelete(int id)
+    {
+        ErrorMessage = null;
+        var response = await VendorService.DeleteVendor(id);
+        if (response.IS_SUCCESS)
+        {
+            DataSource = DataSource.Where(x => x.VENDOR_ID != id).ToList();
+            return;
+        }
+
+        ErrorMessage = await PP_ERP.WEB.Services.Base.ApiError.ReadAsync(response.RESULT_CONTENT, "ลบไม่สำเร็จ");
+    }
+}

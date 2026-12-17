@@ -1,4 +1,4 @@
-@implements IDisposable
+﻿@implements IDisposable
 @inject NavigationManager Navigation
 
 <div class="pp-brand">
@@ -77,6 +77,9 @@
             new("Organization", null,
                 "<path d='M3 21h18'/><path d='M5 21V7l7-4 7 4v14'/><path d='M9 21v-6h6v6'/><path d='M9 10h.01M15 10h.01'/>",
                 new() { new("Company", "company"), new("Branch", "branch") }),
+            new("Master Data", null,
+                "<path d='M21 8l-9-5-9 5 9 5 9-5z'/><path d='M3 8v8l9 5 9-5V8'/><path d='M12 13v8'/>",
+                new() { new("Vendor", "vendor"), new("Customer", "customer"), new("Product", "product"), new("Unit (UOM)", "uom"), new("Payment Term", "payment-term") }),
             new("User Management", null,
                 "<path d='M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M23 21v-2a4 4 0 0 0-3-3.87'/><path d='M16 3.13a4 4 0 0 1 0 7.75'/>",
                 new() { new("User", "user"), new("Role & Permission", "role") }),

@@ -1,0 +1,192 @@
+@page "/payment-term/create"
+@page "/payment-term/{Id}"
+@page "/payment-term/{Id}/edit"
+
+@using PP_ERP.DTO.PaymentTerm
+@using PP_ERP.DTO.Enums
+@using PP_ERP.WEB.Services.PaymentTerm
+@using PP_ERP.WEB.Services.Base
+@using Syncfusion.Blazor.Buttons
+@using Syncfusion.Blazor.DropDowns
+@inject NavigationManager Navigation
+@inject PaymentTermService PaymentTermService
+
+<InfoPage Title="@_getTitle()"
+          Breadcrumb="Master Data > Payment Term > ข้อมูลเงื่อนไขการชำระเงิน"
+          Mode="@CurrentMode"
+          InfoLabel="Code#"
+          InfoValue="@Model.PAYMENT_TERM_CODE"
+          IsLoading="@IsLoading"
+          OnSave="_handleSave"
+          OnEdit="_handleEdit"
+          OnDelete="_handleDelete"
+          OnBack="_handleBack">
+
+    <ChildContent>
+        @if (!string.IsNullOrEmpty(ErrorMessage))
+        {
+            <div class="alert alert-danger py-2">@ErrorMessage</div>
+        }
+
+        <InfoSection Title="ทั่วไป">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Code <span class="text-danger">*</span></label>
+                        <SfTextBox @bind-Value="Model.PAYMENT_TERM_CODE" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Name <span class="text-danger">*</span></label>
+                        <SfTextBox @bind-Value="Model.PAYMENT_TERM_NAME" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Credit Days</label>
+                        <SfNumericTextBox TValue="int" @bind-Value="Model.CREDIT_DAYS" Min="0" Format="N0" Readonly="@IsReadOnly" ShowSpinButton="false" />
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="pp-field">
+                        <label class="form-label">Comment</label>
+                        <SfTextBox @bind-Value="Model.COMMENTS" Readonly="@IsReadOnly" Multiline="true" />
+                    </div>
+                </div>
+            </div>
+        </InfoSection>
+    </ChildContent>
+
+    <StatusContent>
+        <SfCheckBox Label="" TChecked="bool"
+                    Checked="@Model.IS_ACTIVE"
+                    CheckedChanged="@((bool val) => Model.IS_ACTIVE = val)"
+                    Disabled="@IsReadOnly" />
+    </StatusContent>
+
+</InfoPage>
+
+@code
+{
+    [Parameter] public string? Id { get; set; }
+
+    private PARAM_PAYMENT_TERM_DTO Model { get; set; } = new();
+    private PageMode CurrentMode { get; set; }
+    private bool IsLoading { get; set; } = false;
+    private string? ErrorMessage { get; set; }
+    private bool IsReadOnly => CurrentMode == PageMode.View;
+
+    private string _getTitle()
+    {
+        return CurrentMode switch
+        {
+            PageMode.Create => "เพิ่มข้อมูลเงื่อนไขการชำระเงิน",
+            PageMode.Edit => "แก้ไขข้อมูลเงื่อนไขการชำระเงิน",
+            _ => "ข้อมูลเงื่อนไขการชำระเงิน"
+        };
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        ErrorMessage = null;
+
+        await _loadLookups();
+
+        if (string.IsNullOrEmpty(Id))
+        {
+            CurrentMode = PageMode.Create;
+            Model = new PARAM_PAYMENT_TERM_DTO { IS_ACTIVE = true };
+        }
+        else if (uri.AbsolutePath.EndsWith("/edit", StringComparison.OrdinalIgnoreCase))
+        {
+            CurrentMode = PageMode.Edit;
+            await _load();
+        }
+        else
+        {
+            CurrentMode = PageMode.View;
+            await _load();
+        }
+    }
+
+    private async Task _loadLookups()
+    {
+        await Task.CompletedTask;
+    }
+
+    private async Task _load()
+    {
+        if (!int.TryParse(Id, out var id)) return;
+
+        IsLoading = true;
+        var response = await PaymentTermService.GetPaymentTermById(id);
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            var data = response.DATA;
+            Model = new PARAM_PAYMENT_TERM_DTO
+            {
+                PAYMENT_TERM_ID = data.PAYMENT_TERM_ID,
+                PAYMENT_TERM_CODE = data.PAYMENT_TERM_CODE,
+                PAYMENT_TERM_NAME = data.PAYMENT_TERM_NAME,
+                CREDIT_DAYS = data.CREDIT_DAYS,
+                COMMENTS = data.COMMENTS,
+                IS_ACTIVE = data.IS_ACTIVE
+            };
+        }
+        IsLoading = false;
+    }
+
+    private async Task _handleSave()
+    {
+        ErrorMessage = null;
+
+        if (CurrentMode == PageMode.Create)
+        {
+            var response = await PaymentTermService.CreatePaymentTerm(Model);
+            await _afterSave(response.IS_SUCCESS, response.RESULT_CONTENT);
+        }
+        else if (CurrentMode == PageMode.Edit && int.TryParse(Id, out var id))
+        {
+            var response = await PaymentTermService.UpdatePaymentTerm(id, Model);
+            await _afterSave(response.IS_SUCCESS, response.RESULT_CONTENT);
+        }
+    }
+
+    private async Task _afterSave(bool isSuccess, HttpContent? content)
+    {
+        if (isSuccess)
+        {
+            Navigation.NavigateTo("/payment-term");
+            return;
+        }
+
+        ErrorMessage = await ApiError.ReadAsync(content, "บันทึกไม่สำเร็จ");
+    }
+
+    private void _handleEdit()
+    {
+        CurrentMode = PageMode.Edit;
+    }
+
+    private async Task _handleDelete()
+    {
+        if (!int.TryParse(Id, out var id)) return;
+
+        ErrorMessage = null;
+        var response = await PaymentTermService.DeletePaymentTerm(id);
+        if (response.IS_SUCCESS)
+        {
+            Navigation.NavigateTo("/payment-term");
+            return;
+        }
+
+        ErrorMessage = await ApiError.ReadAsync(response.RESULT_CONTENT, "ลบไม่สำเร็จ");
+    }
+
+    private void _handleBack()
+    {
+        Navigation.NavigateTo("/payment-term");
+    }
+}

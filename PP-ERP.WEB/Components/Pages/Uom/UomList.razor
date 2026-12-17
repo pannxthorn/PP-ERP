@@ -1,0 +1,78 @@
+@page "/uom"
+@using PP_ERP.DTO.Uom
+@using PP_ERP.WEB.Services.Uom
+@inject UomService UomService
+
+<ListPage TValue="RESULT_UOM_DTO"
+          DataSource="@DataSource"
+          Title="Unit of Measure"
+          Breadcrumb="Master Data > Unit of Measure"
+          CreateUrl="/uom/create"
+          IsLoading="@IsLoading"
+          ViewUrl="@(x => $"/uom/{x.UOM_ID}")"
+          EditUrl="@(x => $"/uom/{x.UOM_ID}/edit")"
+          OnDelete="@((RESULT_UOM_DTO x) => _handleDelete(x.UOM_ID))">
+    <Columns>
+        <GridColumn Field="@nameof(RESULT_UOM_DTO.UOM_CODE)" HeaderText="Code" Width="150"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_UOM_DTO.UOM_NAME)" HeaderText="UOM Name" Width="250">
+            <Template>
+                @{
+                    var item = (context as RESULT_UOM_DTO);
+                    if (item != null)
+                    {
+                        <a class="pp-link" href="/uom/@item.UOM_ID">@item.UOM_NAME</a>
+                    }
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_UOM_DTO.UOM_NAME_ENG)" HeaderText="Name (EN)" Width="250"></GridColumn>
+        <GridColumn HeaderText="Status" Width="110" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+            <Template>
+                @{
+                    var item = (context as RESULT_UOM_DTO);
+                    if (item != null)
+                    {
+                        <span class="pp-badge @(item.IS_ACTIVE ? "pp-badge-success" : "pp-badge-danger")">@(item.IS_ACTIVE ? "Active" : "Inactive")</span>
+                    }
+                }
+            </Template>
+        </GridColumn>
+    </Columns>
+</ListPage>
+
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <div class="alert alert-danger py-2 mt-2">@ErrorMessage</div>
+}
+
+@code
+{
+    public List<RESULT_UOM_DTO> DataSource { get; set; } = new();
+    public bool IsLoading { get; set; } = true;
+    private string? ErrorMessage { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = true;
+        // แสดงรายการที่ปิดใช้งานด้วย เพื่อให้เปิดกลับมาใช้ได้
+        var response = await UomService.GetAllUom(includeInactive: true);
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            DataSource = response.DATA;
+        }
+        IsLoading = false;
+    }
+
+    private async Task _handleDelete(int id)
+    {
+        ErrorMessage = null;
+        var response = await UomService.DeleteUom(id);
+        if (response.IS_SUCCESS)
+        {
+            DataSource = DataSource.Where(x => x.UOM_ID != id).ToList();
+            return;
+        }
+
+        ErrorMessage = await PP_ERP.WEB.Services.Base.ApiError.ReadAsync(response.RESULT_CONTENT, "ลบไม่สำเร็จ");
+    }
+}

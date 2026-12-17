@@ -1,0 +1,287 @@
+@page "/customer/create"
+@page "/customer/{Id}"
+@page "/customer/{Id}/edit"
+
+@using PP_ERP.DTO.Customer
+@using PP_ERP.DTO.Enums
+@using PP_ERP.WEB.Services.Customer
+@using PP_ERP.WEB.Services.Base
+@using PP_ERP.DTO.PaymentTerm
+@using PP_ERP.WEB.Services.PaymentTerm
+@using Syncfusion.Blazor.Buttons
+@using Syncfusion.Blazor.DropDowns
+@inject NavigationManager Navigation
+@inject CustomerService CustomerService
+@inject PaymentTermService PaymentTermService
+
+<InfoPage Title="@_getTitle()"
+          Breadcrumb="Master Data > Customer > ข้อมูลลูกค้า"
+          Mode="@CurrentMode"
+          InfoLabel="Code#"
+          InfoValue="@Model.CUSTOMER_CODE"
+          IsLoading="@IsLoading"
+          OnSave="_handleSave"
+          OnEdit="_handleEdit"
+          OnDelete="_handleDelete"
+          OnBack="_handleBack">
+
+    <ChildContent>
+        @if (!string.IsNullOrEmpty(ErrorMessage))
+        {
+            <div class="alert alert-danger py-2">@ErrorMessage</div>
+        }
+
+        <InfoSection Title="ทั่วไป">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Code <span class="text-danger">*</span></label>
+                        <SfTextBox @bind-Value="Model.CUSTOMER_CODE" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Name <span class="text-danger">*</span></label>
+                        <SfTextBox @bind-Value="Model.CUSTOMER_NAME" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Name (EN)</label>
+                        <SfTextBox @bind-Value="Model.CUSTOMER_NAME_ENG" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Tax ID</label>
+                        <SfTextBox @bind-Value="Model.TAX_NO" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Full Name</label>
+                        <SfTextBox @bind-Value="Model.CUSTOMER_FULLNAME" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Full Name (EN)</label>
+                        <SfTextBox @bind-Value="Model.CUSTOMER_FULLNAME_ENG" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Branch No. (00000 = HQ)</label>
+                        <SfTextBox @bind-Value="Model.TAX_BRANCH_NO" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Payment Term</label>
+                        <SfDropDownList TValue="int?" TItem="RESULT_PAYMENT_TERM_DTO"
+                                        Value="@Model.PAYMENT_TERM_ID"
+                                        ValueChanged="@((int? val) => Model.PAYMENT_TERM_ID = val)"
+                                        DataSource="@PaymentTermList"
+                                        Placeholder="เลือกPayment Term"
+                                        AllowFiltering="true"
+                                        ShowClearButton="true"
+                                        Enabled="@(!IsReadOnly)">
+                            <DropDownListFieldSettings Text="PAYMENT_TERM_NAME" Value="PAYMENT_TERM_ID" />
+                        </SfDropDownList>
+                    </div>
+                </div>
+            </div>
+        </InfoSection>
+        <InfoSection Title="ติดต่อ">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Contact Name</label>
+                        <SfTextBox @bind-Value="Model.CONTACT_NAME" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Phone</label>
+                        <SfTextBox @bind-Value="Model.PHONE" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Email</label>
+                        <SfTextBox @bind-Value="Model.EMAIL" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="pp-field">
+                        <label class="form-label">Address</label>
+                        <SfTextBox @bind-Value="Model.ADDRESS" Readonly="@IsReadOnly" Multiline="true" />
+                    </div>
+                </div>
+            </div>
+        </InfoSection>
+        <InfoSection Title="อื่นๆ">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Credit Limit</label>
+                        <SfNumericTextBox TValue="decimal" @bind-Value="Model.CREDIT_LIMIT" Min="0" Format="N2" Readonly="@IsReadOnly" ShowSpinButton="false" />
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="pp-field">
+                        <label class="form-label">Comment</label>
+                        <SfTextBox @bind-Value="Model.COMMENTS" Readonly="@IsReadOnly" Multiline="true" />
+                    </div>
+                </div>
+            </div>
+        </InfoSection>
+    </ChildContent>
+
+    <StatusContent>
+        <SfCheckBox Label="" TChecked="bool"
+                    Checked="@Model.IS_ACTIVE"
+                    CheckedChanged="@((bool val) => Model.IS_ACTIVE = val)"
+                    Disabled="@IsReadOnly" />
+    </StatusContent>
+
+</InfoPage>
+
+@code
+{
+    [Parameter] public string? Id { get; set; }
+
+    private PARAM_CUSTOMER_DTO Model { get; set; } = new();
+    private List<RESULT_PAYMENT_TERM_DTO> PaymentTermList { get; set; } = new();
+    private PageMode CurrentMode { get; set; }
+    private bool IsLoading { get; set; } = false;
+    private string? ErrorMessage { get; set; }
+    private bool IsReadOnly => CurrentMode == PageMode.View;
+
+    private string _getTitle()
+    {
+        return CurrentMode switch
+        {
+            PageMode.Create => "เพิ่มข้อมูลลูกค้า",
+            PageMode.Edit => "แก้ไขข้อมูลลูกค้า",
+            _ => "ข้อมูลลูกค้า"
+        };
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        ErrorMessage = null;
+
+        await _loadLookups();
+
+        if (string.IsNullOrEmpty(Id))
+        {
+            CurrentMode = PageMode.Create;
+            Model = new PARAM_CUSTOMER_DTO { IS_ACTIVE = true };
+        }
+        else if (uri.AbsolutePath.EndsWith("/edit", StringComparison.OrdinalIgnoreCase))
+        {
+            CurrentMode = PageMode.Edit;
+            await _load();
+        }
+        else
+        {
+            CurrentMode = PageMode.View;
+            await _load();
+        }
+    }
+
+    private async Task _loadLookups()
+    {
+        var paymentTermResponse = await PaymentTermService.GetAllPaymentTerm();
+        if (paymentTermResponse.IS_SUCCESS && paymentTermResponse.DATA != null)
+        {
+            PaymentTermList = paymentTermResponse.DATA;
+        }
+    }
+
+    private async Task _load()
+    {
+        if (!int.TryParse(Id, out var id)) return;
+
+        IsLoading = true;
+        var response = await CustomerService.GetCustomerById(id);
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            var data = response.DATA;
+            Model = new PARAM_CUSTOMER_DTO
+            {
+                CUSTOMER_ID = data.CUSTOMER_ID,
+                CUSTOMER_CODE = data.CUSTOMER_CODE,
+                CUSTOMER_NAME = data.CUSTOMER_NAME,
+                CUSTOMER_NAME_ENG = data.CUSTOMER_NAME_ENG,
+                TAX_NO = data.TAX_NO,
+                CUSTOMER_FULLNAME = data.CUSTOMER_FULLNAME,
+                CUSTOMER_FULLNAME_ENG = data.CUSTOMER_FULLNAME_ENG,
+                TAX_BRANCH_NO = data.TAX_BRANCH_NO,
+                PAYMENT_TERM_ID = data.PAYMENT_TERM_ID,
+                CONTACT_NAME = data.CONTACT_NAME,
+                PHONE = data.PHONE,
+                EMAIL = data.EMAIL,
+                ADDRESS = data.ADDRESS,
+                CREDIT_LIMIT = data.CREDIT_LIMIT,
+                COMMENTS = data.COMMENTS,
+                IS_ACTIVE = data.IS_ACTIVE
+            };
+        }
+        IsLoading = false;
+    }
+
+    private async Task _handleSave()
+    {
+        ErrorMessage = null;
+
+        if (CurrentMode == PageMode.Create)
+        {
+            var response = await CustomerService.CreateCustomer(Model);
+            await _afterSave(response.IS_SUCCESS, response.RESULT_CONTENT);
+        }
+        else if (CurrentMode == PageMode.Edit && int.TryParse(Id, out var id))
+        {
+            var response = await CustomerService.UpdateCustomer(id, Model);
+            await _afterSave(response.IS_SUCCESS, response.RESULT_CONTENT);
+        }
+    }
+
+    private async Task _afterSave(bool isSuccess, HttpContent? content)
+    {
+        if (isSuccess)
+        {
+            Navigation.NavigateTo("/customer");
+            return;
+        }
+
+        ErrorMessage = await ApiError.ReadAsync(content, "บันทึกไม่สำเร็จ");
+    }
+
+    private void _handleEdit()
+    {
+        CurrentMode = PageMode.Edit;
+    }
+
+    private async Task _handleDelete()
+    {
+        if (!int.TryParse(Id, out var id)) return;
+
+        ErrorMessage = null;
+        var response = await CustomerService.DeleteCustomer(id);
+        if (response.IS_SUCCESS)
+        {
+            Navigation.NavigateTo("/customer");
+            return;
+        }
+
+        ErrorMessage = await ApiError.ReadAsync(response.RESULT_CONTENT, "ลบไม่สำเร็จ");
+    }
+
+    private void _handleBack()
+    {
+        Navigation.NavigateTo("/customer");
+    }
+}
