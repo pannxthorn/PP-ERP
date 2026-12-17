@@ -27,6 +27,9 @@ namespace PP_ERP.Infrastructure.Persistence
         private IRepositories<FLEX> _flex;
         private IRepositories<FLEX_ITEM> _flexItem;
         private IRepositories<SYS_USER> _user;
+        private IRepositories<ROLE> _role;
+        private IRepositories<ROLE_PERMISSION> _rolePermission;
+        private IRepositories<USER_ROLE> _userRole;
 
         #endregion [Repository instances]
 
@@ -54,6 +57,21 @@ namespace PP_ERP.Infrastructure.Persistence
         public IRepositories<SYS_USER> User
         {
             get { return _user ??= new Repositories<SYS_USER>(_context); }
+        }
+
+        public IRepositories<ROLE> Role
+        {
+            get { return _role ??= new Repositories<ROLE>(_context); }
+        }
+
+        public IRepositories<ROLE_PERMISSION> RolePermission
+        {
+            get { return _rolePermission ??= new Repositories<ROLE_PERMISSION>(_context); }
+        }
+
+        public IRepositories<USER_ROLE> UserRole
+        {
+            get { return _userRole ??= new Repositories<USER_ROLE>(_context); }
         }
         #endregion [Repository Properties]
 

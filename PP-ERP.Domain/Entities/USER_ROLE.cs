@@ -1,0 +1,20 @@
+namespace PP_ERP.Domain.Entities
+{
+    public class USER_ROLE
+    {
+        public int USER_ROLE_ID { get; set; }
+        public int USER_ID { get; set; }
+        public int ROLE_ID { get; set; }
+
+        public bool IS_ACTIVE { get; set; }
+        public bool IS_DELETE { get; set; }
+        public int CREATED_BY_ID { get; set; }
+        public DateTime CREATED_DATE { get; set; }
+        public int LAST_UPDATE_ID { get; set; }
+        public DateTime LAST_UPDATE_DATE { get; set; }
+        public System.Guid ROW_UN { get; set; }
+
+        public virtual SYS_USER USER { get; set; }
+        public virtual ROLE ROLE { get; set; }
+    }
+}

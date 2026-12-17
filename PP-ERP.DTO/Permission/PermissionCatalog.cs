@@ -1,0 +1,43 @@
+namespace PP_ERP.DTO.Permission
+{
+    /// <summary>
+    /// รายการสิทธิ์ทั้งหมดในระบบ ใช้ร่วมกันทั้ง API (ตรวจสิทธิ์) และ WEB (หน้าจอกำหนดสิทธิ์)
+    /// </summary>
+    public static class PermissionCatalog
+    {
+        public static readonly IReadOnlyList<PERMISSION_MODULE_DTO> Modules = new List<PERMISSION_MODULE_DTO>
+        {
+            new(PermissionModules.COMPANY, "บริษัท", "Organization", PermissionActions.CRUD),
+            new(PermissionModules.BRANCH, "สาขา", "Organization", PermissionActions.CRUD),
+            new(PermissionModules.USER, "ผู้ใช้งาน", "Organization", PermissionActions.CRUD),
+            new(PermissionModules.ROLE, "Role & Permission", "Organization", PermissionActions.CRUD),
+
+            new(PermissionModules.VENDOR, "ผู้ขาย", "Master Data", PermissionActions.CRUD),
+            new(PermissionModules.CUSTOMER, "ลูกค้า", "Master Data", PermissionActions.CRUD),
+            new(PermissionModules.PRODUCT, "สินค้า", "Master Data", PermissionActions.CRUD),
+            new(PermissionModules.UOM, "หน่วยนับ", "Master Data", PermissionActions.CRUD),
+            new(PermissionModules.PAYMENT_TERM, "เงื่อนไขการชำระเงิน", "Master Data", PermissionActions.CRUD),
+
+            new(PermissionModules.PR, "ใบขอซื้อ (PR)", "Purchase", PermissionActions.DOCUMENT),
+            new(PermissionModules.PO, "ใบสั่งซื้อ (PO)", "Purchase", PermissionActions.DOCUMENT),
+            new(PermissionModules.GR, "ใบรับสินค้า (GR)", "Purchase", PermissionActions.DOCUMENT),
+
+            new(PermissionModules.QUOTATION, "ใบเสนอราคา", "Sales", PermissionActions.DOCUMENT),
+            new(PermissionModules.INVOICE, "ใบแจ้งหนี้", "Sales", PermissionActions.DOCUMENT),
+            new(PermissionModules.RECEIPT, "ใบเสร็จรับเงิน", "Sales", PermissionActions.DOCUMENT),
+
+            new(PermissionModules.INVENTORY, "สต็อกสินค้า", "Inventory", PermissionActions.VIEW_ONLY),
+            new(PermissionModules.REPORT, "รายงาน", "Report", PermissionActions.VIEW_ONLY),
+        };
+
+        /// <summary>รวมเป็นรหัสสิทธิ์ เช่น Code("PO", "APPROVE") => "PO.APPROVE"</summary>
+        public static string Code(string module, string action) => $"{module}.{action}";
+
+        /// <summary>รหัสสิทธิ์ทั้งหมดที่ถูกต้องในระบบ</summary>
+        public static readonly IReadOnlySet<string> AllCodes = Modules
+            .SelectMany(m => m.ACTIONS.Select(a => Code(m.MODULE_CODE, a)))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        public static bool IsValid(string code) => AllCodes.Contains(code);
+    }
+}
