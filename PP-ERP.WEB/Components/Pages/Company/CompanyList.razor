@@ -1,7 +1,9 @@
 @page "/company"
 @using PP_ERP.DTO.Company
 @using PP_ERP.WEB.Services.Company
+@using PP_ERP.WEB.Services.Ui
 @inject CompanyService CompanyService
+@inject ToastService Toast
 
 <ListPage TValue="RESULT_COMPANY_DTO"
           DataSource="@CompanyDS"
@@ -10,7 +12,8 @@
           IsLoading="@IsLoading"
           ViewUrl="@(x => $"/company/{x.COMPANY_ID}")"
           EditUrl="@(x => $"/company/{x.COMPANY_ID}/edit")"
-          OnDelete="@((RESULT_COMPANY_DTO x) => _handleDelete(x.COMPANY_ID))">
+          ItemName="@(x => x.COMPANY_NAME)"
+          OnDelete="@((RESULT_COMPANY_DTO x) => _handleDelete(x))">
     <Columns>
         <GridColumn Field="@nameof(RESULT_COMPANY_DTO.COMPANY_CODE)" HeaderText="Code" Width="150"></GridColumn>
         <GridColumn Field="@nameof(RESULT_COMPANY_DTO.COMPANY_NAME)" HeaderText="Company Name" Width="250">
@@ -46,12 +49,16 @@
         IsLoading = false;
     }
 
-    private async Task _handleDelete(int id)
+    private async Task _handleDelete(RESULT_COMPANY_DTO item)
     {
-        var response = await CompanyService.DeleteCompany(id);
+        var response = await CompanyService.DeleteCompany(item.COMPANY_ID);
         if (response.IS_SUCCESS)
         {
-            CompanyDS = CompanyDS.Where(x => x.COMPANY_ID != id).ToList();
+            CompanyDS = CompanyDS.Where(x => x.COMPANY_ID != item.COMPANY_ID).ToList();
+            Toast.Success("ลบแล้ว", item.COMPANY_NAME);
+            return;
         }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
     }
 }

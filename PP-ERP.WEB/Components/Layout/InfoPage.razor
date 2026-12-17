@@ -1,5 +1,10 @@
 @namespace PP_ERP.WEB.Components.Layout
 @using PP_ERP.DTO.Enums
+@using PP_ERP.WEB.Services.Ui
+@using Microsoft.AspNetCore.Components.Routing
+@inject ConfirmService Confirm
+
+<NavigationLock OnBeforeInternalNavigation="_onBeforeNavigation" ConfirmExternalNavigation="@_isDirty()" />
 
 <!-- Header -->
 <div class="pp-page-header">
@@ -88,9 +93,12 @@
 <!-- Body -->
 @if (IsLoading)
 {
-    <div class="d-flex justify-content-center align-items-center py-5">
-        <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
+    <div class="info-section pp-skeleton-form" aria-busy="true" aria-label="กำลังโหลดข้อมูล">
+        <div class="row g-3">
+            @for (var i = 0; i < 8; i++)
+            {
+                <div class="col-md-3"><div class="pp-skeleton pp-skeleton-field"></div></div>
+            }
         </div>
     </div>
 }
@@ -118,9 +126,13 @@ else
     [Parameter] public RenderFragment? TabContent { get; set; }
     [Parameter] public RenderFragment? StatusContent { get; set; }
     [Parameter] public EventCallback OnSave { get; set; }
+    /// <summary>Preferred over OnSave: return true when saved, so the unsaved-changes guard lets the page navigate away.</summary>
+    [Parameter] public Func<Task<bool>>? OnSaveAsync { get; set; }
     [Parameter] public EventCallback OnEdit { get; set; }
     [Parameter] public EventCallback OnDelete { get; set; }
     [Parameter] public EventCallback OnBack { get; set; }
+    /// <summary>The form model. When set, leaving Create/Edit with unsaved changes asks for confirmation.</summary>
+    [Parameter] public object? TrackModel { get; set; }
 
     public bool IsReadOnly => Mode == PageMode.View;
 
@@ -131,7 +143,63 @@ else
         _ => "View"
     };
 
-    private async Task OnSaveClicked() => await OnSave.InvokeAsync();
+    // ----- Unsaved-changes guard -----
+    private string? _snapshot;
+    private object? _snapshotOf;
+    private bool _leaving;
+
+    private bool _editable => Mode == PageMode.Create || Mode == PageMode.Edit;
+
+    protected override void OnParametersSet()
+    {
+        if (!_editable || TrackModel == null)
+        {
+            _snapshot = null;
+            _snapshotOf = null;
+            return;
+        }
+
+        // Re-baseline when the page loads/replaces its model or switches View -> Edit
+        if (!IsLoading && (_snapshot == null || !ReferenceEquals(_snapshotOf, TrackModel)))
+        {
+            _snapshot = _serialize(TrackModel);
+            _snapshotOf = TrackModel;
+        }
+    }
+
+    private bool _isDirty() =>
+        !_leaving && _editable && TrackModel != null && _snapshot != null && _serialize(TrackModel) != _snapshot;
+
+    private static string _serialize(object model) => Newtonsoft.Json.JsonConvert.SerializeObject(model);
+
+    private async Task _onBeforeNavigation(LocationChangingContext context)
+    {
+        if (!_isDirty()) return;
+
+        var leave = await Confirm.ConfirmAsync(
+            "ยังไม่ได้บันทึก",
+            "มีข้อมูลที่แก้ไขแต่ยังไม่ได้บันทึก ต้องการออกจากหน้านี้และทิ้งการแก้ไขใช่ไหม",
+            "ออกโดยไม่บันทึก",
+            danger: true);
+
+        if (!leave) context.PreventNavigation();
+    }
+
+    private async Task OnSaveClicked()
+    {
+        if (OnSaveAsync != null)
+        {
+            // On success the page navigates away (asynchronously), so keep the guard off;
+            // on failure the user stays and the guard comes back.
+            _leaving = true;
+            var saved = false;
+            try { saved = await OnSaveAsync(); }
+            finally { if (!saved) _leaving = false; }
+            return;
+        }
+
+        await OnSave.InvokeAsync();
+    }
     private async Task OnEditClicked() => await OnEdit.InvokeAsync();
     private async Task OnDeleteClicked() => await OnDelete.InvokeAsync();
     private async Task OnBackClicked() => await OnBack.InvokeAsync();

@@ -9,7 +9,9 @@
 @using PP_ERP.WEB.Services.Company
 @using PP_ERP.WEB.Services.Upload
 @using Syncfusion.Blazor.Buttons
+@using PP_ERP.WEB.Services.Ui
 @inject NavigationManager Navigation
+@inject ToastService Toast
 @inject CompanyService CompanyService
 @inject UploadService UploadService
 
@@ -19,7 +21,8 @@
           InfoLabel="Code#"
           InfoValue="@Model.COMPANY_CODE"
           IsLoading="@IsLoading"
-          OnSave="HandleSave"
+          OnSaveAsync="HandleSave"
+          TrackModel="@Model"
           OnEdit="HandleEdit"
           OnDelete="HandleDelete"
           OnBack="HandleBack">
@@ -97,16 +100,18 @@
                 <div class="col-md-9">
                     <div class="row g-3">
                         <div class="col-4">
-                            <div class="pp-field">
+                            <div class="pp-field @_errors.Css("COMPANY_CODE")">
                                 <label class="form-label">Company Code <span class="text-danger">*</span></label>
                                 <SfTextBox @bind-Value="Model.COMPANY_CODE" Readonly="@IsReadOnly" />
                             </div>
+                            <FieldError Errors="_errors" Key="COMPANY_CODE" />
                         </div>
                         <div class="col-4">
-                            <div class="pp-field">
+                            <div class="pp-field @_errors.Css("COMPANY_NAME")">
                                 <label class="form-label">Company Name <span class="text-danger">*</span></label>
                                 <SfTextBox @bind-Value="Model.COMPANY_NAME" Readonly="@IsReadOnly" />
                             </div>
+                            <FieldError Errors="_errors" Key="COMPANY_NAME" />
                         </div>
                         <div class="col-4">
                             <div class="pp-field">
@@ -251,36 +256,47 @@
         IsLoading = false;
     }
 
-    private async Task HandleSave()
+    private readonly FormErrors _errors = new();
+
+    private async Task<bool> HandleSave()
     {
+        _errors.Clear();
+        _errors.Require("COMPANY_CODE", Model.COMPANY_CODE, "Company Code");
+        _errors.Require("COMPANY_NAME", Model.COMPANY_NAME, "Company Name");
+        if (_errors.Any)
+        {
+            Toast.Error("ยังบันทึกไม่ได้", "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");
+            return false;
+        }
+
         if (_selectedLogoFile != null)
         {
             var uploadResult = await UploadService.UploadImage(_selectedLogoFile);
             if (!uploadResult.IS_SUCCESS || uploadResult.DATA == null)
             {
                 _logoError = "อัปโหลดรูปไม่สำเร็จ กรุณาลองใหม่";
-                return;
+                Toast.Error("อัปโหลดโลโก้ไม่สำเร็จ", "ลองเลือกรูปใหม่ หรือบันทึกโดยไม่ใส่โลโก้");
+                return false;
             }
             Model.LOGO = uploadResult.DATA.FILE_URL;
             ClearLogoPreview();
         }
 
-        if (CurrentMode == PageMode.Create)
+        var isCreate = CurrentMode == PageMode.Create;
+        int.TryParse(Id, out var companyId);
+        var response = isCreate
+            ? await CompanyService.CreateCompany(Model)
+            : await CompanyService.UpdateCompany(companyId, Model);
+
+        if (response.IS_SUCCESS)
         {
-            var response = await CompanyService.CreateCompany(Model);
-            if (response.IS_SUCCESS)
-            {
-                Navigation.NavigateTo("/company");
-            }
+            Toast.Success(isCreate ? "เพิ่มบริษัทแล้ว" : "บันทึกการแก้ไขแล้ว", Model.COMPANY_NAME);
+            Navigation.NavigateTo("/company");
+            return true;
         }
-        else if (CurrentMode == PageMode.Edit && int.TryParse(Id, out var companyId))
-        {
-            var response = await CompanyService.UpdateCompany(companyId, Model);
-            if (response.IS_SUCCESS)
-            {
-                Navigation.NavigateTo("/company");
-            }
-        }
+
+        Toast.Error("บันทึกไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        return false;
     }
 
     private void HandleEdit()

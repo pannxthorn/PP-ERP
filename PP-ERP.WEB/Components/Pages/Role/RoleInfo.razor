@@ -11,7 +11,9 @@
 @using PP_ERP.WEB.Services.User
 @using Syncfusion.Blazor.Buttons
 @using Syncfusion.Blazor.DropDowns
+@using PP_ERP.WEB.Services.Ui
 @inject NavigationManager Navigation
+@inject ToastService Toast
 @inject RoleService RoleService
 @inject UserService UserService
 
@@ -21,7 +23,8 @@
           InfoLabel="Code#"
           InfoValue="@Model.ROLE_CODE"
           IsLoading="@IsLoading"
-          OnSave="_handleSave"
+          OnSaveAsync="_handleSave"
+          TrackModel="@Model"
           OnEdit="_handleEdit"
           OnDelete="_handleDelete"
           OnBack="_handleBack">
@@ -35,16 +38,18 @@
         <InfoSection Title="ทั่วไป">
             <div class="row g-3">
                 <div class="col-md-3">
-                    <div class="pp-field">
+                    <div class="pp-field @_errors.Css("ROLE_CODE")">
                         <label class="form-label">Role Code <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.ROLE_CODE" Readonly="@IsReadOnly" />
                     </div>
+                    <FieldError Errors="_errors" Key="ROLE_CODE" />
                 </div>
                 <div class="col-md-3">
-                    <div class="pp-field">
+                    <div class="pp-field @_errors.Css("ROLE_NAME")">
                         <label class="form-label">Role Name <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.ROLE_NAME" Readonly="@IsReadOnly" />
                     </div>
+                    <FieldError Errors="_errors" Key="ROLE_NAME" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
@@ -272,34 +277,40 @@
     {
         if (isChecked) SelectedCodes.Add(code);
         else SelectedCodes.Remove(code);
+        Model.PERMISSION_CODES = SelectedCodes.ToList();
     }
 
-    private async Task _handleSave()
+    private readonly FormErrors _errors = new();
+
+    private async Task<bool> _handleSave()
     {
         ErrorMessage = null;
         Model.PERMISSION_CODES = SelectedCodes.ToList();
 
-        if (CurrentMode == PageMode.Create)
+        _errors.Clear();
+        _errors.Require("ROLE_CODE", Model.ROLE_CODE, "Role Code");
+        _errors.Require("ROLE_NAME", Model.ROLE_NAME, "Role Name");
+        if (_errors.Any)
         {
-            var response = await RoleService.CreateRole(Model);
-            await _afterSave(response.IS_SUCCESS, response.RESULT_CONTENT);
+            Toast.Error("ยังบันทึกไม่ได้", "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");
+            return false;
         }
-        else if (CurrentMode == PageMode.Edit && int.TryParse(Id, out var roleId))
-        {
-            var response = await RoleService.UpdateRole(roleId, Model);
-            await _afterSave(response.IS_SUCCESS, response.RESULT_CONTENT);
-        }
-    }
 
-    private async Task _afterSave(bool isSuccess, HttpContent? content)
-    {
-        if (isSuccess)
+        var isCreate = CurrentMode == PageMode.Create;
+        int.TryParse(Id, out var roleId);
+        var response = isCreate
+            ? await RoleService.CreateRole(Model)
+            : await RoleService.UpdateRole(roleId, Model);
+
+        if (response.IS_SUCCESS)
         {
+            Toast.Success(isCreate ? "เพิ่ม Role แล้ว" : "บันทึกการแก้ไขแล้ว", Model.ROLE_NAME);
             Navigation.NavigateTo("/role");
-            return;
+            return true;
         }
 
-        ErrorMessage = await _readError(content, "บันทึกไม่สำเร็จ");
+        Toast.Error("บันทึกไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        return false;
     }
 
     private void _handleEdit()

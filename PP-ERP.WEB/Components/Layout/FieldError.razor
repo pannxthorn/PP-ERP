@@ -1,0 +1,14 @@
+@namespace PP_ERP.WEB.Components.Layout
+@using PP_ERP.WEB.Services.Ui
+
+@* Validation message under a .pp-field box *@
+@if (Errors?[Key] is { } message)
+{
+    <div class="pp-field-error" role="alert">@message</div>
+}
+
+@code
+{
+    [Parameter] public FormErrors? Errors { get; set; }
+    [Parameter] public string Key { get; set; } = "";
+}

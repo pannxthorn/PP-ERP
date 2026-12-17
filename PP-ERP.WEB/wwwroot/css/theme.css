@@ -749,7 +749,6 @@ a.pp-stat-light:hover { color: var(--pp-text-strong); }
    ===================================================================== */
 .pp-field {
     position: relative;
-    height: 100%;
     min-height: 62px;
     padding: 7px 12px 4px;
     background: var(--pp-surface);
@@ -806,3 +805,163 @@ a.pp-stat-light:hover { color: var(--pp-text-strong); }
 
 /* No per-cell focus box on the selected (navy) row */
 .e-grid td.e-active.e-focused, .e-grid .e-rowcell.e-focused:not(.e-menu-item):not(.e-editedbatchcell) { box-shadow: none !important; }
+
+/* =====================================================================
+   Feedback: toasts, confirm dialog, validation, empty & loading states
+   ===================================================================== */
+.pp-toaster {
+    position: fixed;
+    top: calc(var(--pp-topbar-height) + 12px);
+    right: 20px;
+    z-index: 3100;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 360px;
+    max-width: calc(100vw - 32px);
+    pointer-events: none;
+}
+
+.pp-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 12px 12px 14px;
+    background: var(--pp-surface);
+    border: 1px solid var(--pp-border);
+    border-left: 4px solid var(--pp-primary);
+    border-radius: var(--pp-radius-sm);
+    box-shadow: var(--pp-shadow-lg);
+    animation: pp-toast-in 0.2s ease-out;
+}
+
+.pp-toast-success { border-left-color: var(--pp-success); }
+.pp-toast-error { border-left-color: var(--pp-danger); }
+
+.pp-toast-icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--pp-primary-soft);
+    color: var(--pp-primary);
+}
+
+.pp-toast-success .pp-toast-icon { background: var(--pp-success-soft); color: var(--pp-success); }
+.pp-toast-error .pp-toast-icon { background: var(--pp-danger-soft); color: var(--pp-danger); }
+
+.pp-toast-body { flex: 1; min-width: 0; padding-top: 3px; }
+.pp-toast-title { font-weight: 600; color: var(--pp-text-strong); }
+.pp-toast-text { font-size: 0.82rem; color: #5d6679; margin-top: 2px; overflow-wrap: anywhere; }
+
+.pp-toast-close {
+    border: 0;
+    background: transparent;
+    color: var(--pp-muted);
+    padding: 4px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.pp-toast-close:hover { background: var(--pp-hover); color: var(--pp-text-strong); }
+
+@keyframes pp-toast-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* Confirm dialog */
+.pp-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    background: rgba(20, 28, 60, 0.4);
+}
+
+.pp-dialog {
+    position: fixed;
+    z-index: 3001;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 420px;
+    max-width: calc(100vw - 32px);
+    padding: 24px;
+    background: var(--pp-surface);
+    border-radius: var(--pp-radius);
+    box-shadow: var(--pp-shadow-lg);
+}
+
+.pp-dialog-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--pp-primary-soft);
+    color: var(--pp-primary);
+    margin-bottom: 14px;
+}
+.pp-dialog-icon.danger { background: var(--pp-danger-soft); color: var(--pp-danger); }
+
+.pp-dialog-title { font-size: 1.1rem; font-weight: 600; margin: 0 0 6px; }
+.pp-dialog-text { color: #5d6679; margin: 0 0 22px; }
+.pp-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.pp-dialog-actions .btn { min-width: 96px; height: 38px; }
+
+.btn-danger { background: var(--pp-danger); border-color: var(--pp-danger); color: #fff; }
+.btn-danger:hover, .btn-danger:focus { background: #d63c4c; border-color: #d63c4c; color: #fff; }
+.btn-dark:hover { background: var(--pp-navy-2); border-color: var(--pp-navy-2); }
+
+/* Validation */
+.pp-field.invalid { border-color: var(--pp-danger); box-shadow: 0 0 0 0.15rem rgba(236, 76, 92, 0.12); }
+.pp-field.invalid > .form-label { color: var(--pp-danger); }
+.pp-field-error { margin-top: 5px; font-size: 0.76rem; color: var(--pp-danger); }
+
+/* Empty list */
+.pp-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 36px 16px;
+    text-align: center;
+}
+.pp-empty-title { font-weight: 600; color: var(--pp-text-strong); font-size: 0.95rem; }
+.pp-empty-text { color: var(--pp-muted); margin-bottom: 8px; }
+.e-grid .e-emptyrow td { background: var(--pp-surface) !important; }
+
+/* Skeleton loading */
+.pp-skeleton {
+    display: block;
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #eef1f6 25%, #f7f9fc 50%, #eef1f6 75%);
+    background-size: 200% 100%;
+    animation: pp-shimmer 1.4s ease-in-out infinite;
+}
+
+.pp-skeleton-table { padding: 0 20px 16px; }
+.pp-skeleton-row { display: flex; gap: 24px; align-items: center; height: 52px; border-bottom: 1px solid #f0f2f6; }
+.pp-skeleton-row.head { height: 46px; }
+.pp-skeleton-row.head .pp-skeleton { height: 10px; opacity: 0.7; }
+.pp-skeleton-form { padding: 20px; }
+.pp-skeleton-field { height: 62px; border-radius: var(--pp-radius-sm); }
+
+@keyframes pp-shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+}
+
+/* Keyboard focus is always visible */
+:focus-visible { outline: 2px solid var(--pp-primary); outline-offset: 2px; }
+.pp-nav-link:focus-visible { outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .pp-skeleton, .pp-toast { animation: none; }
+    * { transition-duration: 0.01ms !important; }
+}

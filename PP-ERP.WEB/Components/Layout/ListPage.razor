@@ -1,7 +1,9 @@
 @namespace PP_ERP.WEB.Components.Layout
 @typeparam TValue
 @using Syncfusion.Blazor.SplitButtons
+@using PP_ERP.WEB.Services.Ui
 @inject NavigationManager Navigation
+@inject ConfirmService Confirm
 
 <div class="pp-page-header">
     <div>
@@ -71,11 +73,16 @@
     <div class="pp-list-body">
         @if (IsLoading)
         {
-            <div class="d-flex justify-content-center align-items-center py-5">
-                <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">Loading...</span>
+            <div class="pp-skeleton-table" aria-busy="true" aria-label="กำลังโหลดข้อมูล">
+                <div class="pp-skeleton-row head">
+                    @for (var c = 0; c < 5; c++) { <span class="pp-skeleton" style="width:@(c == 1 ? 30 : 14)%"></span> }
                 </div>
-                <span class="ms-3">Loading...</span>
+                @for (var r = 0; r < 6; r++)
+                {
+                    <div class="pp-skeleton-row">
+                        @for (var c = 0; c < 5; c++) { <span class="pp-skeleton" style="width:@(c == 1 ? 30 : 14)%"></span> }
+                    </div>
+                }
             </div>
         }
         else
@@ -90,6 +97,27 @@
                 <GridPageSettings PageSize="@PageSize" PageSizes="new object[] {10, 50}"></GridPageSettings>
                 <GridSelectionSettings Type="Syncfusion.Blazor.Grids.SelectionType.Single" Mode="Syncfusion.Blazor.Grids.SelectionMode.Row"></GridSelectionSettings>
                 <GridEvents TValue="TValue" OnRecordDoubleClick="_onDoubleClick"></GridEvents>
+                <GridTemplates>
+                    <EmptyRecordTemplate>
+                        <div class="pp-empty">
+                            @if (!string.IsNullOrWhiteSpace(_searchText))
+                            {
+                                <div class="pp-empty-title">ไม่พบ @Title ที่ตรงกับ "@_searchText"</div>
+                                <div class="pp-empty-text">ลองใช้คำค้นอื่น หรือล้างคำค้นเพื่อดูทั้งหมด</div>
+                                <button type="button" class="btn btn-light btn-sm" @onclick="_clearSearch">ล้างคำค้น</button>
+                            }
+                            else
+                            {
+                                <div class="pp-empty-title">@(EmptyText ?? $"ยังไม่มีข้อมูล {Title}")</div>
+                                @if (!string.IsNullOrEmpty(CreateUrl))
+                                {
+                                    <div class="pp-empty-text">เพิ่มรายการแรกเพื่อเริ่มใช้งาน</div>
+                                    <a href="@CreateUrl" class="btn btn-teal btn-sm">@(CreateText ?? $"New {Title}")</a>
+                                }
+                            }
+                        </div>
+                    </EmptyRecordTemplate>
+                </GridTemplates>
                 @if (Columns != null)
                 {
                     <GridColumns>
@@ -161,6 +189,10 @@
     [Parameter] public Func<TValue, string>? ViewUrl { get; set; }
     [Parameter] public Func<TValue, string>? EditUrl { get; set; }
     [Parameter] public EventCallback<TValue> OnDelete { get; set; }
+    /// <summary>Name shown in the delete confirmation, e.g. x =&gt; x.BRANCH_NAME.</summary>
+    [Parameter] public Func<TValue, string?>? ItemName { get; set; }
+    /// <summary>Message when there is no data; defaults to "ยังไม่มีข้อมูล {Title}".</summary>
+    [Parameter] public string? EmptyText { get; set; }
 
     private SfGrid<TValue>? _grid;
     private string _searchText = "";
@@ -172,6 +204,12 @@
     {
         _searchText = e.Value?.ToString() ?? "";
         if (_grid != null) await _grid.SearchAsync(_searchText);
+    }
+
+    private async Task _clearSearch()
+    {
+        _searchText = "";
+        if (_grid != null) await _grid.SearchAsync("");
     }
 
     private async Task _print()
@@ -197,7 +235,10 @@
                 Navigation.NavigateTo(EditUrl(row));
                 break;
             case "delete":
-                await OnDelete.InvokeAsync(row);
+                if (await Confirm.ConfirmDeleteAsync(ItemName?.Invoke(row)))
+                {
+                    await OnDelete.InvokeAsync(row);
+                }
                 break;
         }
     }

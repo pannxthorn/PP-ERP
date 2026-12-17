@@ -1,7 +1,9 @@
 @page "/branch"
 @using PP_ERP.DTO.Branch
 @using PP_ERP.WEB.Services.Branch
+@using PP_ERP.WEB.Services.Ui
 @inject BranchService BranchService
+@inject ToastService Toast
 
 <ListPage TValue="RESULT_BRANCH_DTO"
           DataSource="@BranchDS"
@@ -10,7 +12,8 @@
           IsLoading="@IsLoading"
           ViewUrl="@(x => $"/branch/{x.BRANCH_ID}")"
           EditUrl="@(x => $"/branch/{x.BRANCH_ID}/edit")"
-          OnDelete="@((RESULT_BRANCH_DTO x) => _handleDelete(x.BRANCH_ID))">
+          ItemName="@(x => x.BRANCH_NAME)"
+          OnDelete="@((RESULT_BRANCH_DTO x) => _handleDelete(x))">
     <Columns>
         <GridColumn Field="@nameof(RESULT_BRANCH_DTO.BRANCH_CODE)" HeaderText="Code" Width="150"></GridColumn>
         <GridColumn Field="@nameof(RESULT_BRANCH_DTO.BRANCH_NAME)" HeaderText="Branch Name" Width="250">
@@ -59,12 +62,16 @@
         IsLoading = false;
     }
 
-    private async Task _handleDelete(int id)
+    private async Task _handleDelete(RESULT_BRANCH_DTO item)
     {
-        var response = await BranchService.DeleteBranch(id);
+        var response = await BranchService.DeleteBranch(item.BRANCH_ID);
         if (response.IS_SUCCESS)
         {
-            BranchDS = BranchDS.Where(x => x.BRANCH_ID != id).ToList();
+            BranchDS = BranchDS.Where(x => x.BRANCH_ID != item.BRANCH_ID).ToList();
+            Toast.Success("ลบแล้ว", item.BRANCH_NAME);
+            return;
         }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
     }
 }

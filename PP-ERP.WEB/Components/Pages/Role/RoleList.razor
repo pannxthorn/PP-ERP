@@ -1,7 +1,9 @@
 @page "/role"
 @using PP_ERP.DTO.Role
 @using PP_ERP.WEB.Services.Role
+@using PP_ERP.WEB.Services.Ui
 @inject RoleService RoleService
+@inject ToastService Toast
 
 <ListPage TValue="RESULT_ROLE_DTO"
           DataSource="@RoleDS"
@@ -10,7 +12,8 @@
           IsLoading="@IsLoading"
           ViewUrl="@(x => $"/role/{x.ROLE_ID}")"
           EditUrl="@(x => $"/role/{x.ROLE_ID}/edit")"
-          OnDelete="@((RESULT_ROLE_DTO x) => _handleDelete(x.ROLE_ID))">
+          ItemName="@(x => x.ROLE_NAME)"
+          OnDelete="@((RESULT_ROLE_DTO x) => _handleDelete(x))">
     <Columns>
         <GridColumn Field="@nameof(RESULT_ROLE_DTO.ROLE_CODE)" HeaderText="Code" Width="150"></GridColumn>
         <GridColumn Field="@nameof(RESULT_ROLE_DTO.ROLE_NAME)" HeaderText="Role Name" Width="220">
@@ -63,12 +66,16 @@
         IsLoading = false;
     }
 
-    private async Task _handleDelete(int id)
+    private async Task _handleDelete(RESULT_ROLE_DTO item)
     {
-        var response = await RoleService.DeleteRole(id);
+        var response = await RoleService.DeleteRole(item.ROLE_ID);
         if (response.IS_SUCCESS)
         {
-            RoleDS = RoleDS.Where(x => x.ROLE_ID != id).ToList();
+            RoleDS = RoleDS.Where(x => x.ROLE_ID != item.ROLE_ID).ToList();
+            Toast.Success("ลบแล้ว", item.ROLE_NAME);
+            return;
         }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
     }
 }

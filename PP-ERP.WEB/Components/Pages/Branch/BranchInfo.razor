@@ -10,7 +10,9 @@
 @using PP_ERP.WEB.Services.Company
 @using Syncfusion.Blazor.Buttons
 @using Syncfusion.Blazor.DropDowns
+@using PP_ERP.WEB.Services.Ui
 @inject NavigationManager Navigation
+@inject ToastService Toast
 @inject BranchService BranchService
 @inject CompanyService CompanyService
 
@@ -20,7 +22,8 @@
           InfoLabel="Code#"
           InfoValue="@Model.BRANCH_CODE"
           IsLoading="@IsLoading"
-          OnSave="_handleSave"
+          OnSaveAsync="_handleSave"
+          TrackModel="@Model"
           OnEdit="_handleEdit"
           OnDelete="_handleDelete"
           OnBack="_handleBack">
@@ -29,7 +32,7 @@
         <InfoSection Title="ทั่วไป">
             <div class="row g-3">
                 <div class="col-md-3">
-                    <div class="pp-field">
+                    <div class="pp-field @_errors.Css("COMPANY_ID")">
                         <label class="form-label">Company <span class="text-danger">*</span></label>
                         <SfDropDownList TValue="int" TItem="RESULT_COMPANY_DTO"
                                         Value="@Model.COMPANY_ID"
@@ -40,18 +43,21 @@
                             <DropDownListFieldSettings Text="COMPANY_NAME" Value="COMPANY_ID" />
                         </SfDropDownList>
                     </div>
+                    <FieldError Errors="_errors" Key="COMPANY_ID" />
                 </div>
                 <div class="col-md-3">
-                    <div class="pp-field">
+                    <div class="pp-field @_errors.Css("BRANCH_CODE")">
                         <label class="form-label">Branch Code <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.BRANCH_CODE" Readonly="@IsReadOnly" />
                     </div>
+                    <FieldError Errors="_errors" Key="BRANCH_CODE" />
                 </div>
                 <div class="col-md-3">
-                    <div class="pp-field">
+                    <div class="pp-field @_errors.Css("BRANCH_NAME")">
                         <label class="form-label">Branch Name <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.BRANCH_NAME" Readonly="@IsReadOnly" />
                     </div>
+                    <FieldError Errors="_errors" Key="BRANCH_NAME" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
@@ -189,24 +195,35 @@
         IsLoading = false;
     }
 
-    private async Task _handleSave()
+    private readonly FormErrors _errors = new();
+
+    private async Task<bool> _handleSave()
     {
-        if (CurrentMode == PageMode.Create)
+        _errors.Clear();
+        _errors.Require("COMPANY_ID", Model.COMPANY_ID, "Company");
+        _errors.Require("BRANCH_CODE", Model.BRANCH_CODE, "Branch Code");
+        _errors.Require("BRANCH_NAME", Model.BRANCH_NAME, "Branch Name");
+        if (_errors.Any)
         {
-            var response = await BranchService.CreateBranch(Model);
-            if (response.IS_SUCCESS)
-            {
-                Navigation.NavigateTo("/branch");
-            }
+            Toast.Error("ยังบันทึกไม่ได้", "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");
+            return false;
         }
-        else if (CurrentMode == PageMode.Edit && int.TryParse(Id, out var branchId))
+
+        var isCreate = CurrentMode == PageMode.Create;
+        int.TryParse(Id, out var branchId);
+        var response = isCreate
+            ? await BranchService.CreateBranch(Model)
+            : await BranchService.UpdateBranch(branchId, Model);
+
+        if (response.IS_SUCCESS)
         {
-            var response = await BranchService.UpdateBranch(branchId, Model);
-            if (response.IS_SUCCESS)
-            {
-                Navigation.NavigateTo("/branch");
-            }
+            Toast.Success(isCreate ? "เพิ่มสาขาแล้ว" : "บันทึกการแก้ไขแล้ว", Model.BRANCH_NAME);
+            Navigation.NavigateTo("/branch");
+            return true;
         }
+
+        Toast.Error("บันทึกไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        return false;
     }
 
     private void _handleEdit()

@@ -1,7 +1,9 @@
 @page "/user"
 @using PP_ERP.DTO.User
 @using PP_ERP.WEB.Services.User
+@using PP_ERP.WEB.Services.Ui
 @inject UserService UserService
+@inject ToastService Toast
 
 <ListPage TValue="RESULT_USER_DTO"
           DataSource="@UserDS"
@@ -10,7 +12,8 @@
           IsLoading="@IsLoading"
           ViewUrl="@(x => $"/user/{x.USER_ID}")"
           EditUrl="@(x => $"/user/{x.USER_ID}/edit")"
-          OnDelete="@((RESULT_USER_DTO x) => _handleDelete(x.USER_ID))">
+          ItemName="@(x => x.USERNAME)"
+          OnDelete="@((RESULT_USER_DTO x) => _handleDelete(x))">
     <Columns>
         <GridColumn Field="@nameof(RESULT_USER_DTO.USERNAME)" HeaderText="Username" Width="200">
             <Template>
@@ -57,12 +60,16 @@
         IsLoading = false;
     }
 
-    private async Task _handleDelete(int id)
+    private async Task _handleDelete(RESULT_USER_DTO item)
     {
-        var response = await UserService.DeleteUser(id);
+        var response = await UserService.DeleteUser(item.USER_ID);
         if (response.IS_SUCCESS)
         {
-            UserDS = UserDS.Where(x => x.USER_ID != id).ToList();
+            UserDS = UserDS.Where(x => x.USER_ID != item.USER_ID).ToList();
+            Toast.Success("ลบแล้ว", item.USERNAME);
+            return;
         }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
     }
 }
