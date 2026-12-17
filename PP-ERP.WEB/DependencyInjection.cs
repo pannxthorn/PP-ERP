@@ -11,6 +11,7 @@ namespace PP_ERP.WEB
         {
             services.AddScoped<AuthSession>();
             services.AddScoped<RestCommon>();
+            services.AddScoped<WorkContext>();
             services.AddScoped<ToastService>();
             services.AddScoped<ConfirmService>();
 

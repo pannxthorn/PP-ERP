@@ -21,5 +21,23 @@ namespace PP_ERP.API.Services
             int.TryParse(Principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var id) ? id : 0;
 
         public string? USERNAME => Principal?.FindFirst(JwtRegisteredClaimNames.UniqueName)?.Value;
+
+        public const string CompanyHeader = "X-Company-Id";
+        public const string BranchHeader = "X-Branch-Id";
+
+        public int? COMPANY_ID => _readContext(CompanyHeader, "company_id");
+
+        public int? BRANCH_ID => _readContext(BranchHeader, "branch_id");
+
+        /// <summary>Header chosen in the WEB topbar wins; the login claim is the fallback (e.g. Swagger calls).</summary>
+        private int? _readContext(string header, string claim)
+        {
+            if (!IS_AUTHENTICATED) return null;
+
+            var headerValue = _httpContextAccessor.HttpContext?.Request.Headers[header].ToString();
+            if (int.TryParse(headerValue, out var fromHeader) && fromHeader > 0) return fromHeader;
+
+            return int.TryParse(Principal?.FindFirst(claim)?.Value, out var fromClaim) ? fromClaim : null;
+        }
     }
 }
