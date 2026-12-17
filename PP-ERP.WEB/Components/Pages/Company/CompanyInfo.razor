@@ -299,10 +299,10 @@
         return false;
     }
 
+    // Go to the /edit URL so the address bar matches the mode (refresh/back keep it)
     private void HandleEdit()
     {
-        ClearLogoPreview();
-        CurrentMode = PageMode.Edit;
+        Navigation.NavigateTo($"/company/{Id}/edit");
     }
 
     private async Task HandleDelete()

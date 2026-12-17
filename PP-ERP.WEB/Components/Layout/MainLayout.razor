@@ -65,8 +65,10 @@
         <main class="pp-content">
             @if (_ready)
             {
-                @* Keyed on the company/branch switch so the page reloads its data for the new branch *@
-                <div class="pp-page" @key="WorkContext.Version">
+                @* Keyed on the URL path and the company/branch switch: a new key re-creates the page, so it
+                   re-reads its mode/data. Blazor otherwise reuses the same component for /x/1 -> /x/1/edit
+                   (same Id parameter), and the page would stay in View mode. *@
+                <div class="pp-page" @key="_pageKey">
                     @Body
                 </div>
             }
@@ -149,6 +151,8 @@
             "ข้อมูลที่กรอกไว้และยังไม่บันทึกจะหายไป ต้องการเปลี่ยนใช่ไหม",
             "เปลี่ยน");
     }
+
+    private string _pageKey => $"{WorkContext.Version}|{new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/').ToLowerInvariant()}";
 
     private int _lastVersion;
 
