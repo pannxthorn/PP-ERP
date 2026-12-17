@@ -17,6 +17,8 @@
 <InfoPage Title="@_getTitle()"
           Breadcrumb="Organization Management > Branch > ข้อมูลสาขา"
           Mode="@CurrentMode"
+          InfoLabel="Code#"
+          InfoValue="@Model.BRANCH_CODE"
           IsLoading="@IsLoading"
           OnSave="_handleSave"
           OnEdit="_handleEdit"
@@ -27,54 +29,72 @@
         <InfoSection Title="ทั่วไป">
             <div class="row g-3">
                 <div class="col-md-3">
-                    <label class="form-label">Company <span class="text-danger">*</span></label>
-                    <SfDropDownList TValue="int" TItem="RESULT_COMPANY_DTO"
-                                    Value="@Model.COMPANY_ID"
-                                    ValueChanged="@((int val) => Model.COMPANY_ID = val)"
-                                    DataSource="@CompanyList"
-                                    Placeholder="เลือกบริษัท"
-                                    Enabled="@(!IsReadOnly)">
-                        <DropDownListFieldSettings Text="COMPANY_NAME" Value="COMPANY_ID" />
-                    </SfDropDownList>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Branch Code <span class="text-danger">*</span></label>
-                    <SfTextBox @bind-Value="Model.BRANCH_CODE" Readonly="@IsReadOnly" />
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Branch Name <span class="text-danger">*</span></label>
-                    <SfTextBox @bind-Value="Model.BRANCH_NAME" Readonly="@IsReadOnly" />
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Headquarter</label>
-                    <div class="mt-2">
-                        <SfCheckBox Label="สาขาสำนักงานใหญ่" TChecked="bool"
-                                    Checked="@Model.IS_HEADQUARTER"
-                                    CheckedChanged="@((bool val) => Model.IS_HEADQUARTER = val)"
-                                    Disabled="@IsReadOnly" />
+                    <div class="pp-field">
+                        <label class="form-label">Company <span class="text-danger">*</span></label>
+                        <SfDropDownList TValue="int" TItem="RESULT_COMPANY_DTO"
+                                        Value="@Model.COMPANY_ID"
+                                        ValueChanged="@((int val) => Model.COMPANY_ID = val)"
+                                        DataSource="@CompanyList"
+                                        Placeholder="เลือกบริษัท"
+                                        Enabled="@(!IsReadOnly)">
+                            <DropDownListFieldSettings Text="COMPANY_NAME" Value="COMPANY_ID" />
+                        </SfDropDownList>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Phone</label>
-                    <SfTextBox @bind-Value="Model.PHONE" Readonly="@IsReadOnly" />
+                    <div class="pp-field">
+                        <label class="form-label">Branch Code <span class="text-danger">*</span></label>
+                        <SfTextBox @bind-Value="Model.BRANCH_CODE" Readonly="@IsReadOnly" />
+                    </div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Email</label>
-                    <SfTextBox @bind-Value="Model.EMAIL" Readonly="@IsReadOnly" />
+                    <div class="pp-field">
+                        <label class="form-label">Branch Name <span class="text-danger">*</span></label>
+                        <SfTextBox @bind-Value="Model.BRANCH_NAME" Readonly="@IsReadOnly" />
+                    </div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Line</label>
-                    <SfTextBox @bind-Value="Model.LINE" Readonly="@IsReadOnly" />
+                    <div class="pp-field">
+                        <label class="form-label">Headquarter</label>
+                        <div>
+                            <SfCheckBox Label="สาขาสำนักงานใหญ่" TChecked="bool"
+                                        Checked="@Model.IS_HEADQUARTER"
+                                        CheckedChanged="@((bool val) => Model.IS_HEADQUARTER = val)"
+                                        Disabled="@IsReadOnly" />
+                        </div>
+                    </div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Facebook</label>
-                    <SfTextBox @bind-Value="Model.FACEBOOK" Readonly="@IsReadOnly" />
+                    <div class="pp-field">
+                        <label class="form-label">Phone</label>
+                        <SfTextBox @bind-Value="Model.PHONE" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Email</label>
+                        <SfTextBox @bind-Value="Model.EMAIL" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Line</label>
+                        <SfTextBox @bind-Value="Model.LINE" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">Facebook</label>
+                        <SfTextBox @bind-Value="Model.FACEBOOK" Readonly="@IsReadOnly" />
+                    </div>
                 </div>
             </div>
             <div class="row g-3 mt-1">
                 <div class="col-md-12">
-                    <label class="form-label">Comment</label>
-                    <SfTextBox @bind-Value="Model.COMMENT" Readonly="@IsReadOnly" Multiline="true" />
+                    <div class="pp-field">
+                        <label class="form-label">Comment</label>
+                        <SfTextBox @bind-Value="Model.COMMENT" Readonly="@IsReadOnly" Multiline="true" />
+                    </div>
                 </div>
             </div>
         </InfoSection>

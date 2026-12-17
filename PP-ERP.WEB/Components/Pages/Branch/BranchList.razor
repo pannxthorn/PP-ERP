@@ -2,41 +2,28 @@
 @using PP_ERP.DTO.Branch
 @using PP_ERP.WEB.Services.Branch
 @inject BranchService BranchService
-@inject NavigationManager Navigation
 
 <ListPage TValue="RESULT_BRANCH_DTO"
           DataSource="@BranchDS"
           Title="Branch"
           CreateUrl="/branch/create"
-          IsLoading="@IsLoading">
-    <GridColumns>
-        <GridColumn HeaderText="Actions" Width="180" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+          IsLoading="@IsLoading"
+          ViewUrl="@(x => $"/branch/{x.BRANCH_ID}")"
+          EditUrl="@(x => $"/branch/{x.BRANCH_ID}/edit")"
+          OnDelete="@((RESULT_BRANCH_DTO x) => _handleDelete(x.BRANCH_ID))">
+    <Columns>
+        <GridColumn Field="@nameof(RESULT_BRANCH_DTO.BRANCH_CODE)" HeaderText="Code" Width="150"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_BRANCH_DTO.BRANCH_NAME)" HeaderText="Branch Name" Width="250">
             <Template>
                 @{
                     var item = (context as RESULT_BRANCH_DTO);
                     if (item != null)
                     {
-                        <div class="d-flex justify-content-center gap-1">
-                            <button class="btn btn-sm btn-outline-primary" @onclick="() => _goToView(item.BRANCH_ID)">
-                                View
-                            </button>
-                            <button class="btn btn-sm btn-outline-warning" @onclick="() => _goToEdit(item.BRANCH_ID)">
-                                Edit
-                            </button>
-                            <button class="btn btn-sm btn-outline-danger" @onclick="() => _handleDelete(item.BRANCH_ID)">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <polyline points="3 6 5 6 21 6"></polyline>
-                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                </svg>
-                            </button>
-                        </div>
+                        <a class="pp-link" href="/branch/@item.BRANCH_ID">@item.BRANCH_NAME</a>
                     }
                 }
             </Template>
         </GridColumn>
-        <GridColumn Field="@nameof(RESULT_BRANCH_DTO.BRANCH_CODE)" HeaderText="Code" Width="150"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_BRANCH_DTO.BRANCH_NAME)" HeaderText="Branch Name" Width="250"></GridColumn>
         <GridColumn Field="@nameof(RESULT_BRANCH_DTO.PHONE)" HeaderText="Phone" Width="150"></GridColumn>
         <GridColumn Field="@nameof(RESULT_BRANCH_DTO.EMAIL)" HeaderText="Email" Width="200"></GridColumn>
         <GridColumn HeaderText="HQ" Width="100" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
@@ -45,12 +32,15 @@
                     var item = (context as RESULT_BRANCH_DTO);
                     if (item != null)
                     {
-                        <input type="checkbox" checked="@item.IS_HEADQUARTER" disabled />
+                        @if (item.IS_HEADQUARTER)
+                        {
+                            <span class="pp-badge pp-badge-teal">สำนักงานใหญ่</span>
+                        }
                     }
                 }
             </Template>
         </GridColumn>
-    </GridColumns>
+    </Columns>
 </ListPage>
 
 @code
@@ -68,9 +58,6 @@
         }
         IsLoading = false;
     }
-
-    private void _goToView(int id) => Navigation.NavigateTo($"/branch/{id}");
-    private void _goToEdit(int id) => Navigation.NavigateTo($"/branch/{id}/edit");
 
     private async Task _handleDelete(int id)
     {

@@ -2,44 +2,28 @@
 @using PP_ERP.DTO.Role
 @using PP_ERP.WEB.Services.Role
 @inject RoleService RoleService
-@inject NavigationManager Navigation
 
 <ListPage TValue="RESULT_ROLE_DTO"
           DataSource="@RoleDS"
           Title="Role & Permission"
           CreateUrl="/role/create"
-          IsLoading="@IsLoading">
-    <GridColumns>
-        <GridColumn HeaderText="Actions" Width="180" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+          IsLoading="@IsLoading"
+          ViewUrl="@(x => $"/role/{x.ROLE_ID}")"
+          EditUrl="@(x => $"/role/{x.ROLE_ID}/edit")"
+          OnDelete="@((RESULT_ROLE_DTO x) => _handleDelete(x.ROLE_ID))">
+    <Columns>
+        <GridColumn Field="@nameof(RESULT_ROLE_DTO.ROLE_CODE)" HeaderText="Code" Width="150"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_ROLE_DTO.ROLE_NAME)" HeaderText="Role Name" Width="220">
             <Template>
                 @{
                     var item = (context as RESULT_ROLE_DTO);
                     if (item != null)
                     {
-                        <div class="d-flex justify-content-center gap-1">
-                            <button class="btn btn-sm btn-outline-primary" @onclick="() => _goToView(item.ROLE_ID)">
-                                View
-                            </button>
-                            <button class="btn btn-sm btn-outline-warning" @onclick="() => _goToEdit(item.ROLE_ID)">
-                                Edit
-                            </button>
-                            @if (!item.IS_SYSTEM_ADMIN)
-                            {
-                                <button class="btn btn-sm btn-outline-danger" @onclick="() => _handleDelete(item.ROLE_ID)">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <polyline points="3 6 5 6 21 6"></polyline>
-                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                    </svg>
-                                </button>
-                            }
-                        </div>
+                        <a class="pp-link" href="/role/@item.ROLE_ID">@item.ROLE_NAME</a>
                     }
                 }
             </Template>
         </GridColumn>
-        <GridColumn Field="@nameof(RESULT_ROLE_DTO.ROLE_CODE)" HeaderText="Code" Width="150"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_ROLE_DTO.ROLE_NAME)" HeaderText="Role Name" Width="220"></GridColumn>
         <GridColumn Field="@nameof(RESULT_ROLE_DTO.DESCRIPTION)" HeaderText="Description" Width="280"></GridColumn>
         <GridColumn HeaderText="Permissions" Width="130" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
             <Template>
@@ -47,13 +31,20 @@
                     var item = (context as RESULT_ROLE_DTO);
                     if (item != null)
                     {
-                        @(item.IS_SYSTEM_ADMIN ? "ทั้งหมด" : item.PERMISSION_COUNT.ToString())
+                        if (item.IS_SYSTEM_ADMIN)
+                        {
+                            <span class="pp-badge pp-badge-navy">ทั้งหมด</span>
+                        }
+                        else
+                        {
+                            @item.PERMISSION_COUNT
+                        }
                     }
                 }
             </Template>
         </GridColumn>
         <GridColumn Field="@nameof(RESULT_ROLE_DTO.USER_COUNT)" HeaderText="Users" Width="100" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center"></GridColumn>
-    </GridColumns>
+    </Columns>
 </ListPage>
 
 @code
@@ -71,9 +62,6 @@
         }
         IsLoading = false;
     }
-
-    private void _goToView(int id) => Navigation.NavigateTo($"/role/{id}");
-    private void _goToEdit(int id) => Navigation.NavigateTo($"/role/{id}/edit");
 
     private async Task _handleDelete(int id)
     {

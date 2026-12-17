@@ -613,7 +613,7 @@ a.pp-stat-light:hover { color: var(--pp-text-strong); }
     padding-bottom: 10px !important;
 }
 
-.e-grid .e-row:hover .e-rowcell, .e-grid.e-gridhover tr[role='row']:not(.e-disable-gridhover):not(.e-editedrow):not(.e-detailrow):hover .e-rowcell:not(.e-cellselectionbackground):not(.e-active):not(.e-updatedtd):not(.e-indentcell) {
+.e-grid .e-row:hover .e-rowcell:not(.e-active), .e-grid.e-gridhover tr[role='row']:not(.e-disable-gridhover):not(.e-editedrow):not(.e-detailrow):hover .e-rowcell:not(.e-cellselectionbackground):not(.e-active):not(.e-updatedtd):not(.e-indentcell) {
     background: var(--pp-hover) !important;
 }
 
@@ -655,3 +655,154 @@ a.pp-stat-light:hover { color: var(--pp-text-strong); }
 .pp-badge-warning { background: var(--pp-warning-soft); color: #c07c08; }
 
 .alert { border-radius: var(--pp-radius-sm); }
+
+/* =====================================================================
+   List page (card + toolbar + grid)
+   ===================================================================== */
+.pp-list-card { overflow: hidden; }
+.pp-list-card .pp-card-header { min-height: 64px; }
+.pp-list-card .pp-card-title { font-size: 1.15rem; }
+.pp-list-body { padding: 0; }
+
+.pp-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 280px;
+    max-width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--pp-border-strong);
+    border-radius: var(--pp-radius-sm);
+    background: var(--pp-surface);
+    color: var(--pp-muted);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pp-search:focus-within { border-color: var(--pp-primary); box-shadow: 0 0 0 0.2rem rgba(62, 111, 244, 0.15); }
+
+.pp-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: 0.85rem;
+    color: var(--pp-text);
+}
+
+.pp-tool-btn {
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--pp-radius-sm);
+    color: #fff;
+    cursor: pointer;
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.pp-tool-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.pp-tool-teal { background: var(--pp-teal); }
+.pp-tool-blue { background: var(--pp-primary); }
+.pp-tool-btn.active { background: var(--pp-navy); }
+
+/* Grid inside list card: flush with card edges, roomy rows */
+.pp-list-card .e-grid .e-headercell { padding-left: 20px !important; }
+.pp-list-card .e-grid .e-rowcell { padding: 14px 12px 14px 20px !important; }
+
+/* Selected row = navy band (reference "highlighted row") */
+.e-grid td.e-active, .e-grid .e-rowcell.e-selectionbackground,
+.e-grid .e-row:hover td.e-active, .e-grid.e-gridhover tr[role='row']:hover td.e-active {
+    background: var(--pp-navy) !important;
+    color: #fff !important;
+}
+.e-grid td.e-active a, .e-grid td.e-active .pp-link { color: #fff !important; }
+.e-grid tr[aria-selected='true'] .pp-row-menu .pp-dots::before { color: #fff; }
+
+/* Primary column rendered as a link (name → view page) */
+.pp-link { color: var(--pp-primary); font-weight: 500; text-decoration: none; }
+.pp-link:hover { color: var(--pp-primary-hover); text-decoration: underline; }
+
+/* "⋯" row menu button */
+.e-btn.pp-row-menu, .pp-row-menu.e-dropdown-btn {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 2px 8px !important;
+    min-width: 0;
+}
+.pp-row-menu:hover { background: var(--pp-hover) !important; }
+.pp-dots::before { content: '\2022\2022\2022'; color: #9aa3b5; font-size: 12px; letter-spacing: 1px; }
+.e-dropdown-popup ul .e-item { font-size: 0.85rem; }
+
+@media (max-width: 767.98px) {
+    .pp-list-card .pp-card-header { flex-wrap: wrap; }
+    .pp-search { width: 100%; }
+}
+
+/* =====================================================================
+   Form fields: boxed field with the label inside (reference style)
+   <div class="pp-field"><label class="form-label">Name</label><SfTextBox .../></div>
+   ===================================================================== */
+.pp-field {
+    position: relative;
+    height: 100%;
+    min-height: 62px;
+    padding: 7px 12px 4px;
+    background: var(--pp-surface);
+    border: 1px solid var(--pp-border);
+    border-radius: var(--pp-radius-sm);
+    box-shadow: 0 1px 3px rgba(30, 43, 94, 0.05);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pp-field:focus-within {
+    border-color: var(--pp-primary);
+    box-shadow: 0 0 0 0.2rem rgba(62, 111, 244, 0.12);
+}
+
+.pp-field > .form-label {
+    display: block;
+    margin: 0 0 1px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--pp-muted);
+}
+
+/* Strip Syncfusion's own input chrome inside the box */
+.pp-field .e-input-group,
+.pp-field .e-input-group.e-control-wrapper,
+.pp-field .e-input-group.e-input-focus,
+.pp-field .e-input-group.e-control-wrapper.e-input-focus {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+}
+
+.pp-field .e-input-group::before, .pp-field .e-input-group::after { display: none !important; }
+
+.pp-field input.e-input, .pp-field textarea.e-input,
+.pp-field .e-input-group input.e-input, .pp-field .e-input-group textarea.e-input {
+    padding: 2px 0 !important;
+    min-height: 28px;
+    font-size: 0.98rem !important;
+    color: var(--pp-text-strong) !important;
+    background: transparent !important;
+}
+
+.pp-field .e-input-group .e-input-group-icon { background: transparent !important; border: 0 !important; }
+.pp-field .e-checkbox-wrapper { margin-top: 6px; }
+.pp-field .form-control, .pp-field .form-select { border: 0; padding: 2px 0; min-height: 28px; box-shadow: none; background: transparent; }
+
+/* View mode: grey read-only boxes like the reference invoice detail */
+.info-body-view .pp-field { background: #f7f9fc; box-shadow: none; }
+.info-body-view .pp-field input.e-input, .info-body-view .pp-field textarea.e-input { font-weight: 500; }
+.info-body-view .pp-field .e-disabled, .info-body-view .pp-field .e-input-group.e-disabled { background: transparent !important; opacity: 1; }
+.info-body-view .pp-field .e-input-group.e-disabled input.e-input { -webkit-text-fill-color: var(--pp-text-strong); color: var(--pp-text-strong) !important; }
+
+/* No per-cell focus box on the selected (navy) row */
+.e-grid td.e-active.e-focused, .e-grid .e-rowcell.e-focused:not(.e-menu-item):not(.e-editedbatchcell) { box-shadow: none !important; }

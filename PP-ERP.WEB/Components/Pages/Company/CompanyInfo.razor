@@ -16,6 +16,8 @@
 <InfoPage Title="@GetTitle()"
           Breadcrumb="Organization Management > Company > ข้อมูลบริษัท"
           Mode="@CurrentMode"
+          InfoLabel="Code#"
+          InfoValue="@Model.COMPANY_CODE"
           IsLoading="@IsLoading"
           OnSave="HandleSave"
           OnEdit="HandleEdit"
@@ -95,46 +97,66 @@
                 <div class="col-md-9">
                     <div class="row g-3">
                         <div class="col-4">
-                            <label class="form-label">Company Code <span class="text-danger">*</span></label>
-                            <SfTextBox @bind-Value="Model.COMPANY_CODE" Readonly="@IsReadOnly" />
+                            <div class="pp-field">
+                                <label class="form-label">Company Code <span class="text-danger">*</span></label>
+                                <SfTextBox @bind-Value="Model.COMPANY_CODE" Readonly="@IsReadOnly" />
+                            </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label">Company Name <span class="text-danger">*</span></label>
-                            <SfTextBox @bind-Value="Model.COMPANY_NAME" Readonly="@IsReadOnly" />
+                            <div class="pp-field">
+                                <label class="form-label">Company Name <span class="text-danger">*</span></label>
+                                <SfTextBox @bind-Value="Model.COMPANY_NAME" Readonly="@IsReadOnly" />
+                            </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label">Tax No.</label>
-                            <SfTextBox @bind-Value="Model.TAX_NO" Readonly="@IsReadOnly" />
+                            <div class="pp-field">
+                                <label class="form-label">Tax No.</label>
+                                <SfTextBox @bind-Value="Model.TAX_NO" Readonly="@IsReadOnly" />
+                            </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label">Phone</label>
-                            <SfTextBox @bind-Value="Model.PHONE" Readonly="@IsReadOnly" />
+                            <div class="pp-field">
+                                <label class="form-label">Phone</label>
+                                <SfTextBox @bind-Value="Model.PHONE" Readonly="@IsReadOnly" />
+                            </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label">Fax</label>
-                            <SfTextBox @bind-Value="Model.FAX" Readonly="@IsReadOnly" />
+                            <div class="pp-field">
+                                <label class="form-label">Fax</label>
+                                <SfTextBox @bind-Value="Model.FAX" Readonly="@IsReadOnly" />
+                            </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label">Email</label>
-                            <SfTextBox @bind-Value="Model.EMAIL" Readonly="@IsReadOnly" />
+                            <div class="pp-field">
+                                <label class="form-label">Email</label>
+                                <SfTextBox @bind-Value="Model.EMAIL" Readonly="@IsReadOnly" />
+                            </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label">Line</label>
-                            <SfTextBox @bind-Value="Model.LINE" Readonly="@IsReadOnly" />
+                            <div class="pp-field">
+                                <label class="form-label">Line</label>
+                                <SfTextBox @bind-Value="Model.LINE" Readonly="@IsReadOnly" />
+                            </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label">Facebook</label>
-                            <SfTextBox @bind-Value="Model.FACEBOOK" Readonly="@IsReadOnly" />
+                            <div class="pp-field">
+                                <label class="form-label">Facebook</label>
+                                <SfTextBox @bind-Value="Model.FACEBOOK" Readonly="@IsReadOnly" />
+                            </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label">Website</label>
-                            <SfTextBox @bind-Value="Model.WEBSITE" Readonly="@IsReadOnly" />
+                            <div class="pp-field">
+                                <label class="form-label">Website</label>
+                                <SfTextBox @bind-Value="Model.WEBSITE" Readonly="@IsReadOnly" />
+                            </div>
                         </div>
                     </div>
                     <div class="row g-3 mt-1">
                         <div class="col-12">
-                            <label class="form-label">Comment</label>
-                            <SfTextBox @bind-Value="Model.COMMENT" Readonly="@IsReadOnly" Multiline="true" />
+                            <div class="pp-field">
+                                <label class="form-label">Comment</label>
+                                <SfTextBox @bind-Value="Model.COMMENT" Readonly="@IsReadOnly" Multiline="true" />
+                            </div>
                         </div>
                     </div>
                 </div>

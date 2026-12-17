@@ -77,11 +77,11 @@ h1:focus {
 }
 
 .info-btn-save {
-    background: var(--pp-primary);
+    background: var(--pp-navy);
     color: #fff;
 }
 
-.info-btn-save:hover { background: var(--pp-primary-hover); }
+.info-btn-save:hover { background: var(--pp-navy-2); }
 
 .info-btn-edit {
     background: var(--pp-teal);
@@ -118,20 +118,30 @@ h1:focus {
     height: 34px;
 }
 
-/* Status Bar */
+/* Status Bar — teal strip like the reference "Item Code# ... Date ..." band */
 .info-status-bar {
-    background: var(--pp-surface);
-    border: 1px solid var(--pp-border);
-    border-left: 4px solid var(--pp-primary);
-    border-radius: var(--pp-radius);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--pp-teal);
+    color: #fff;
+    border-radius: var(--pp-radius-sm);
     box-shadow: var(--pp-shadow);
-    padding: 12px 20px;
+    padding: 10px 18px;
     font-size: 0.85rem;
 }
 
-.info-status-title { font-weight: 600; color: var(--pp-text-strong); }
-.info-status-sep { width: 1px; height: 16px; background: var(--pp-border-strong); }
-.info-status-label { color: var(--pp-muted); }
+.info-status-left { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.info-status-title { font-weight: 600; }
+.info-status-value { font-weight: 600; letter-spacing: 0.03em; }
+.info-status-sep { width: 1px; height: 16px; background: rgba(255, 255, 255, 0.5); }
+.info-status-label { opacity: 0.9; }
+
+/* Status checkbox on the teal strip */
+.info-status-bar .e-checkbox-wrapper .e-frame { border-color: #fff; background: transparent; }
+.info-status-bar .e-checkbox-wrapper .e-frame.e-check { background: #fff; border-color: #fff; color: var(--pp-teal); }
+.info-status-bar .e-checkbox-wrapper .e-label { color: #fff; }
 
 .info-mode-badge {
     padding: 3px 12px;
@@ -139,11 +149,23 @@ h1:focus {
     font-size: 0.74rem;
     font-weight: 600;
     letter-spacing: 0.02em;
+    background: rgba(255, 255, 255, 0.95);
+    color: var(--pp-teal-hover);
 }
 
-.info-mode-create { background: var(--pp-success-soft); color: var(--pp-success); }
-.info-mode-edit { background: var(--pp-warning-soft); color: #c07c08; }
-.info-mode-view { background: var(--pp-primary-soft); color: var(--pp-primary); }
+.info-mode-edit { color: #c07c08; }
+.info-mode-create { color: var(--pp-success); }
+
+/* Bottom action bar (Create / Edit) */
+.info-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 16px 0 4px;
+}
+
+.info-footer .info-btn { min-width: 110px; height: 42px; }
 
 /* Tab Bar */
 .info-tab-bar {
@@ -214,9 +236,12 @@ h1:focus {
 
 .logo-preview-wrapper {
     width: 100%;
+    max-width: 180px;
+    margin: 0 auto;
     aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    box-shadow: 0 0 0 10px var(--pp-surface), 0 4px 24px rgba(30, 43, 94, 0.12);
     border: 2px dashed var(--pp-border-strong);
-    border-radius: var(--pp-radius);
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -233,7 +258,7 @@ h1:focus {
     width: 100%;
     height: 100%;
     object-fit: contain;
-    padding: 8px;
+    padding: 18%;
 }
 
 .logo-preview-placeholder {

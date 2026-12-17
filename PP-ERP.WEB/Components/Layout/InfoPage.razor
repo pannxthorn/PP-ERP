@@ -44,7 +44,7 @@
                          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" >
                         <polyline points="20 6 9 17 4 12"></polyline>
                     </svg>
-                    Save
+                    Confirm
                 </button>
             }
             <button class="info-btn info-btn-close" @onclick="OnBackClicked">
@@ -59,23 +59,22 @@
     </div>
 </div>
 
-<!-- Status Bar -->
+<!-- Status Bar (teal strip) -->
 <div class="info-status-bar mb-4">
-    <div class="d-flex align-items-center gap-2">
-        <span class="info-status-title">Info</span>
+    <div class="info-status-left">
+        <span class="info-status-title">@(InfoLabel ?? "Info")</span>
+        @if (!string.IsNullOrEmpty(InfoValue))
+        {
+            <span class="info-status-value">@InfoValue</span>
+        }
         <span class="info-status-sep"></span>
         <span class="info-status-label">Status</span>
         @if (StatusContent != null)
         {
             @StatusContent
         }
-        else
-        {
-            <span class="info-mode-badge info-mode-@Mode.ToString().ToLower()">
-                @Mode.ToString()
-            </span>
-        }
     </div>
+    <span class="info-mode-badge info-mode-@Mode.ToString().ToLower()">@_modeText</span>
 </div>
 
 <!-- Tab Navigation -->
@@ -97,9 +96,19 @@
 }
 else
 {
-    @if (ChildContent != null)
+    <div class="info-body info-body-@Mode.ToString().ToLower()">
+        @if (ChildContent != null)
+        {
+            @ChildContent
+        }
+    </div>
+
+    @if (ToolbarContent == null && (Mode == PageMode.Create || Mode == PageMode.Edit))
     {
-        @ChildContent
+        <div class="info-footer">
+            <button type="button" class="info-btn info-btn-close" @onclick="OnBackClicked">Cancel</button>
+            <button type="button" class="info-btn info-btn-save" @onclick="OnSaveClicked">Confirm</button>
+        </div>
     }
 }
 
@@ -108,6 +117,9 @@ else
     [Parameter] public string Title { get; set; } = "Info";
     [Parameter] public string? Breadcrumb { get; set; }
     [Parameter] public PageMode Mode { get; set; } = PageMode.Create;
+    /// <summary>Label/value shown at the start of the teal strip, e.g. "Code#" / "C001".</summary>
+    [Parameter] public string? InfoLabel { get; set; }
+    [Parameter] public string? InfoValue { get; set; }
     [Parameter] public bool IsLoading { get; set; } = false;
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
@@ -119,6 +131,13 @@ else
     [Parameter] public EventCallback OnBack { get; set; }
 
     public bool IsReadOnly => Mode == PageMode.View;
+
+    private string _modeText => Mode switch
+    {
+        PageMode.Create => "New",
+        PageMode.Edit => "Editing",
+        _ => "View"
+    };
 
     private async Task OnSaveClicked() => await OnSave.InvokeAsync();
     private async Task OnEditClicked() => await OnEdit.InvokeAsync();
