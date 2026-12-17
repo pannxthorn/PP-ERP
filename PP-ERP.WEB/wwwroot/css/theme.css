@@ -1034,3 +1034,8 @@ a.pp-stat-light:hover { color: var(--pp-text-strong); }
 .pp-branch-list { display: flex; flex-wrap: wrap; gap: 4px 28px; padding-bottom: 6px; }
 .pp-link-btn { border: 0; background: none; padding: 0; font-size: 0.75rem; font-weight: 500; color: var(--pp-primary); cursor: pointer; }
 .pp-link-btn:hover { text-decoration: underline; }
+.pp-scope-option.disabled { color: var(--pp-muted); cursor: default; }
+.pp-rule-lines { display: flex; flex-direction: column; gap: 2px; white-space: normal; line-height: 1.5; }
+.pp-coverage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 14px; border-radius: var(--pp-radius-sm); background: var(--pp-rail); font-size: 0.85rem; }
+.pp-coverage-label { font-size: 0.72rem; font-weight: 600; color: var(--pp-muted); text-transform: uppercase; }
+.pp-coverage-item b { color: var(--pp-navy); font-weight: 600; margin-right: 6px; }

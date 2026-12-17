@@ -30,7 +30,7 @@ namespace PP_ERP.Application.Organization.Uom
             {
                 if (autoCode)
                 {
-                    data.UOM_CODE = await AutoCode.NextAsync(_documentNumber, DocumentTypes.Uom, _currentUser.USER_ID,
+                    data.UOM_CODE = await AutoCode.NextAsync(_documentNumber, DocumentTypes.Uom, _currentUser.BRANCH_ID, _currentUser.USER_ID,
                         code => _unitOfWork.Uom.AnyAsync(x => x.UOM_CODE == code && !x.IS_DELETE));
                 }
 

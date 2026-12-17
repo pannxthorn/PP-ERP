@@ -10,12 +10,12 @@ namespace PP_ERP.Application.Common
     {
         private const int MaxAttempts = 100;
 
-        public static async Task<string> NextAsync(IDocumentNumberService documentNumber, string documentType, int userId,
+        public static async Task<string> NextAsync(IDocumentNumberService documentNumber, string documentType, int? branchId, int userId,
                                                    Func<string, Task<bool>> isUsed)
         {
             for (var i = 0; i < MaxAttempts; i++)
             {
-                var code = await documentNumber.GenerateAsync(documentType, DateTime.Now, userId);
+                var code = await documentNumber.GenerateAsync(documentType, branchId, DateTime.Now, userId);
                 if (!await isUsed(code)) return code;
             }
 

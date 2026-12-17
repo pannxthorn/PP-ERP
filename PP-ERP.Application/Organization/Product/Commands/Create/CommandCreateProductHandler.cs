@@ -30,7 +30,7 @@ namespace PP_ERP.Application.Organization.Product
             {
                 if (autoCode)
                 {
-                    data.PRODUCT_CODE = await AutoCode.NextAsync(_documentNumber, DocumentTypes.Product, _currentUser.USER_ID,
+                    data.PRODUCT_CODE = await AutoCode.NextAsync(_documentNumber, DocumentTypes.Product, _currentUser.BRANCH_ID, _currentUser.USER_ID,
                         code => _unitOfWork.Product.AnyAsync(x => x.PRODUCT_CODE == code && !x.IS_DELETE));
                 }
 

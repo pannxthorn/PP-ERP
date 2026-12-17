@@ -30,7 +30,7 @@ namespace PP_ERP.Application.Organization.PaymentTerm
             {
                 if (autoCode)
                 {
-                    data.PAYMENT_TERM_CODE = await AutoCode.NextAsync(_documentNumber, DocumentTypes.PaymentTerm, _currentUser.USER_ID,
+                    data.PAYMENT_TERM_CODE = await AutoCode.NextAsync(_documentNumber, DocumentTypes.PaymentTerm, _currentUser.BRANCH_ID, _currentUser.USER_ID,
                         code => _unitOfWork.PaymentTerm.AnyAsync(x => x.PAYMENT_TERM_CODE == code && !x.IS_DELETE));
                 }
 

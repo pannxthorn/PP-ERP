@@ -30,9 +30,8 @@ namespace PP_ERP.Infrastructure.Configuration
             builder.Property(f => f.ROW_UN)
                 .HasDefaultValueSql("NEWID()");
 
-            // one setting per document type
+            // several formats (rules) per document type
             builder.HasIndex(f => f.DOCUMENT_TYPE)
-                .IsUnique()
                 .HasFilter("[IS_DELETE] = 0");
         }
     }

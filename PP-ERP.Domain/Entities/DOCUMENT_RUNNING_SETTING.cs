@@ -1,8 +1,9 @@
 namespace PP_ERP.Domain.Entities
 {
     /// <summary>
-    /// การตั้งค่าเลขรัน 1 แถวต่อประเภทเอกสาร / master data (ใช้ทุกบริษัท/สาขา)
-    /// IS_AUTO = true: ระบบสร้างรหัสให้และหน้าจอปิดช่อง Code
+    /// รูปแบบเลขรัน 1 แถวต่อ 1 รูปแบบ (ประเภทเดียวมีได้หลายรูปแบบ แต่ละรูปแบบเลือกสาขาที่ใช้)
+    /// สาขาที่อยู่ในรูปแบบที่ IS_ACTIVE: ระบบสร้างรหัสให้และหน้าจอปิดช่อง Code
+    /// สาขาที่ไม่อยู่ในรูปแบบไหนเลย: พิมพ์รหัสเอง
     /// </summary>
     public class DOCUMENT_RUNNING_SETTING
     {
@@ -11,10 +12,14 @@ namespace PP_ERP.Domain.Entities
         /// <summary>เช่น VENDOR, CUSTOMER, PO, IV</summary>
         public required string DOCUMENT_TYPE { get; set; }
 
-        public bool IS_AUTO { get; set; }
-
-        /// <summary>true = ใช้กับทุกสาขา (รวมสาขาที่เพิ่มทีหลัง), false = เฉพาะสาขาใน BRANCHES</summary>
+        /// <summary>
+        /// true = ใช้กับทุกสาขาที่ไม่ได้อยู่ในรูปแบบอื่น (รวมสาขาที่เพิ่มทีหลัง) มีได้ 1 รูปแบบต่อประเภท
+        /// false = เฉพาะสาขาใน BRANCHES
+        /// </summary>
         public bool ALL_BRANCHES { get; set; } = true;
+
+        /// <summary>ลำดับที่แสดงในหน้าตั้งค่า</summary>
+        public int SORT_ORDER { get; set; }
         public string? PREFIX { get; set; }
         public required string FORMAT { get; set; }
         public int RUNNING_LENGTH { get; set; }

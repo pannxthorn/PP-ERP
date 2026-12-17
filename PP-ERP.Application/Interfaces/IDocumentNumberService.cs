@@ -25,8 +25,9 @@ namespace PP_ERP.Application.Interfaces
 
         /// <summary>
         /// จองรหัสถัดไปแบบใช้ร่วมทั้งระบบ (ไม่แยกบริษัท/สาขา) สำหรับ master data เช่น VENDOR, CUSTOMER
+        /// branchId ใช้เลือกรูปแบบของสาขาผู้ทำรายการ แต่ละรูปแบบนับเลขแยกกัน
         /// </summary>
-        Task<string> GenerateAsync(string documentType, DateTime documentDate, int userId,
+        Task<string> GenerateAsync(string documentType, int? branchId, DateTime documentDate, int userId,
                                    CancellationToken cancellationToken = default);
 
         /// <summary>

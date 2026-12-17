@@ -30,7 +30,7 @@ namespace PP_ERP.Application.Organization.Vendor
             {
                 if (autoCode)
                 {
-                    data.VENDOR_CODE = await AutoCode.NextAsync(_documentNumber, DocumentTypes.Vendor, _currentUser.USER_ID,
+                    data.VENDOR_CODE = await AutoCode.NextAsync(_documentNumber, DocumentTypes.Vendor, _currentUser.BRANCH_ID, _currentUser.USER_ID,
                         code => _unitOfWork.Vendor.AnyAsync(x => x.VENDOR_CODE == code && !x.IS_DELETE));
                 }
 

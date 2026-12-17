@@ -34,38 +34,28 @@
                 }
             </Template>
         </GridColumn>
-        <GridColumn HeaderText="ใช้กับสาขา" Width="200">
+        <GridColumn HeaderText="รูปแบบ / สาขา" Width="420">
             <Template>
                 @{
                     var item = (context as RESULT_DOCUMENT_RUNNING_SETTING_DTO);
                     if (item != null)
                     {
-                        if (!item.IS_AUTO) { <span class="text-muted">-</span> }
-                        else if (item.ALL_BRANCHES) { <span>ทุกสาขา</span> }
-                        else { <span title="@item.BRANCH_NAMES">@item.BRANCH_NAMES</span> }
-                    }
-                }
-            </Template>
-        </GridColumn>
-        <GridColumn Field="@nameof(RESULT_DOCUMENT_RUNNING_SETTING_DTO.FORMAT)" HeaderText="รูปแบบ" Width="230"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_DOCUMENT_RUNNING_SETTING_DTO.SAMPLE_NO)" HeaderText="ตัวอย่าง" Width="170">
-            <Template>
-                @{
-                    var item = (context as RESULT_DOCUMENT_RUNNING_SETTING_DTO);
-                    if (item != null)
-                    {
-                        <span class="pp-doc-sample">@item.SAMPLE_NO</span>
-                    }
-                }
-            </Template>
-        </GridColumn>
-        <GridColumn HeaderText="รีเซ็ตเลข" Width="120">
-            <Template>
-                @{
-                    var item = (context as RESULT_DOCUMENT_RUNNING_SETTING_DTO);
-                    if (item != null)
-                    {
-                        @DocumentRunningResetTypes.GetName(item.RESET_TYPE)
+                        if (!item.IS_AUTO)
+                        {
+                            <span class="text-muted">-</span>
+                        }
+                        else
+                        {
+                            <div class="pp-rule-lines">
+                                @foreach (var rule in item.RULES)
+                                {
+                                    <div title="@rule.FORMAT">
+                                        <span class="pp-doc-sample">@rule.SAMPLE_NO</span>
+                                        <span class="text-muted"> → @rule.BRANCH_NAMES</span>
+                                    </div>
+                                }
+                            </div>
+                        }
                     }
                 }
             </Template>

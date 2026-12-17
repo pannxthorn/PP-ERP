@@ -10,6 +10,12 @@ namespace PP_ERP.Domain.Entities
         public int? COMPANY_ID { get; set; }
         public int? BRANCH_ID { get; set; }
 
+        /// <summary>
+        /// รูปแบบที่ใช้ออกเลขนี้ (เฉพาะรหัส master data ที่ใช้ร่วมทั้งระบบ เพื่อให้แต่ละรูปแบบนับเลขแยกกัน)
+        /// เอกสารที่แยกบริษัท/สาขาเก็บเป็น null เพราะสาขาแยกตัวนับอยู่แล้ว
+        /// </summary>
+        public int? DOCUMENT_RUNNING_SETTING_ID { get; set; }
+
         /// <summary>รหัสประเภทเอกสาร เช่น PR, PO, GR, QT, IV, RC</summary>
         public required string DOCUMENT_TYPE { get; set; }
 
