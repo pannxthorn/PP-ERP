@@ -418,6 +418,127 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.ToTable("PURCHASE_ORDER", (string)null);
                 });
 
+            modelBuilder.Entity("PP_ERP.Domain.Entities.ROLE", b =>
+                {
+                    b.Property<int>("ROLE_ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ROLE_ID"));
+
+                    b.Property<int>("CREATED_BY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CREATED_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DESCRIPTION")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IS_ACTIVE")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IS_DELETE")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IS_SYSTEM_ADMIN")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LAST_UPDATE_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LAST_UPDATE_ID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ROLE_CODE")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ROLE_NAME")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("ROW_UN")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
+                    b.HasKey("ROLE_ID");
+
+                    b.HasIndex("ROLE_CODE")
+                        .IsUnique()
+                        .HasFilter("[IS_DELETE] = 0");
+
+                    b.ToTable("ROLE", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            ROLE_ID = 1,
+                            CREATED_BY_ID = 1,
+                            CREATED_DATE = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            DESCRIPTION = "ผู้ดูแลระบบ มีสิทธิ์ทุกเมนู",
+                            IS_ACTIVE = true,
+                            IS_DELETE = false,
+                            IS_SYSTEM_ADMIN = true,
+                            LAST_UPDATE_DATE = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            LAST_UPDATE_ID = 1,
+                            ROLE_CODE = "ADMIN",
+                            ROLE_NAME = "Administrator",
+                            ROW_UN = new Guid("6f1c2b3a-0d4e-4c55-9a1b-2c3d4e5f6a7b")
+                        });
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.ROLE_PERMISSION", b =>
+                {
+                    b.Property<int>("ROLE_PERMISSION_ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ROLE_PERMISSION_ID"));
+
+                    b.Property<int>("CREATED_BY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CREATED_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IS_ACTIVE")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IS_DELETE")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LAST_UPDATE_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LAST_UPDATE_ID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PERMISSION_CODE")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ROLE_ID")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ROW_UN")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
+                    b.HasKey("ROLE_PERMISSION_ID");
+
+                    b.HasIndex("ROLE_ID", "PERMISSION_CODE")
+                        .IsUnique();
+
+                    b.ToTable("ROLE_PERMISSION", (string)null);
+                });
+
             modelBuilder.Entity("PP_ERP.Domain.Entities.SYS_USER", b =>
                 {
                     b.Property<int>("USER_ID")
@@ -480,6 +601,53 @@ namespace PP_ERP.Infrastructure.Migrations
                         .HasFilter("[IS_DELETE] = 0");
 
                     b.ToTable("SYS_USER", (string)null);
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.USER_ROLE", b =>
+                {
+                    b.Property<int>("USER_ROLE_ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("USER_ROLE_ID"));
+
+                    b.Property<int>("CREATED_BY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CREATED_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IS_ACTIVE")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IS_DELETE")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LAST_UPDATE_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LAST_UPDATE_ID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ROLE_ID")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ROW_UN")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
+                    b.Property<int>("USER_ID")
+                        .HasColumnType("int");
+
+                    b.HasKey("USER_ROLE_ID");
+
+                    b.HasIndex("ROLE_ID");
+
+                    b.HasIndex("USER_ID", "ROLE_ID")
+                        .IsUnique();
+
+                    b.ToTable("USER_ROLE", (string)null);
                 });
 
             modelBuilder.Entity("PP_ERP.Domain.Entities.VENDOR", b =>
@@ -605,6 +773,17 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.Navigation("VENDOR");
                 });
 
+            modelBuilder.Entity("PP_ERP.Domain.Entities.ROLE_PERMISSION", b =>
+                {
+                    b.HasOne("PP_ERP.Domain.Entities.ROLE", "ROLE")
+                        .WithMany("ROLE_PERMISSIONS")
+                        .HasForeignKey("ROLE_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ROLE");
+                });
+
             modelBuilder.Entity("PP_ERP.Domain.Entities.SYS_USER", b =>
                 {
                     b.HasOne("PP_ERP.Domain.Entities.BRANCH", "BRANCH")
@@ -620,6 +799,25 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.Navigation("BRANCH");
 
                     b.Navigation("COMPANY");
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.USER_ROLE", b =>
+                {
+                    b.HasOne("PP_ERP.Domain.Entities.ROLE", "ROLE")
+                        .WithMany("USER_ROLES")
+                        .HasForeignKey("ROLE_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PP_ERP.Domain.Entities.SYS_USER", "USER")
+                        .WithMany()
+                        .HasForeignKey("USER_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ROLE");
+
+                    b.Navigation("USER");
                 });
 
             modelBuilder.Entity("PP_ERP.Domain.Entities.VENDOR", b =>
@@ -640,6 +838,13 @@ namespace PP_ERP.Infrastructure.Migrations
             modelBuilder.Entity("PP_ERP.Domain.Entities.FLEX", b =>
                 {
                     b.Navigation("FLEX_ITEMS");
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.ROLE", b =>
+                {
+                    b.Navigation("ROLE_PERMISSIONS");
+
+                    b.Navigation("USER_ROLES");
                 });
 #pragma warning restore 612, 618
         }
