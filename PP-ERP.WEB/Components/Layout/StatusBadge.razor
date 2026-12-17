@@ -10,10 +10,10 @@
 
     private string _defaultText => Status?.ToUpperInvariant() switch
     {
-        "DRAFT" => "Draft",
-        "APPROVED" => "Approved",
-        "CLOSED" => "Closed",
-        "CANCELLED" => "Cancelled",
+        "DRAFT" => "ฉบับร่าง",
+        "APPROVED" => "อนุมัติแล้ว",
+        "CLOSED" => "ปิดแล้ว",
+        "CANCELLED" => "ยกเลิก",
         _ => Status ?? "-"
     };
 }

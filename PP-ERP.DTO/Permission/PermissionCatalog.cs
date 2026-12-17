@@ -7,29 +7,29 @@ namespace PP_ERP.DTO.Permission
     {
         public static readonly IReadOnlyList<PERMISSION_MODULE_DTO> Modules = new List<PERMISSION_MODULE_DTO>
         {
-            new(PermissionModules.COMPANY, "บริษัท", "Organization", PermissionActions.CRUD),
-            new(PermissionModules.BRANCH, "สาขา", "Organization", PermissionActions.CRUD),
-            new(PermissionModules.USER, "ผู้ใช้งาน", "Organization", PermissionActions.CRUD),
-            new(PermissionModules.ROLE, "Role & Permission", "Organization", PermissionActions.CRUD),
+            new(PermissionModules.COMPANY, "บริษัท", "องค์กร", PermissionActions.CRUD),
+            new(PermissionModules.BRANCH, "สาขา", "องค์กร", PermissionActions.CRUD),
+            new(PermissionModules.USER, "ผู้ใช้งาน", "องค์กร", PermissionActions.CRUD),
+            new(PermissionModules.ROLE, "บทบาทและสิทธิ์", "องค์กร", PermissionActions.CRUD),
 
             new(PermissionModules.DOCUMENT_RUNNING, "เลขที่เอกสารอัตโนมัติ", "ตั้งค่า", PermissionActions.VIEW_EDIT),
 
-            new(PermissionModules.VENDOR, "ผู้ขาย", "Master Data", PermissionActions.CRUD),
-            new(PermissionModules.CUSTOMER, "ลูกค้า", "Master Data", PermissionActions.CRUD),
-            new(PermissionModules.PRODUCT, "สินค้า", "Master Data", PermissionActions.CRUD),
-            new(PermissionModules.UOM, "หน่วยนับ", "Master Data", PermissionActions.CRUD),
-            new(PermissionModules.PAYMENT_TERM, "เงื่อนไขการชำระเงิน", "Master Data", PermissionActions.CRUD),
+            new(PermissionModules.VENDOR, "ผู้ขาย", "ข้อมูลหลัก", PermissionActions.CRUD),
+            new(PermissionModules.CUSTOMER, "ลูกค้า", "ข้อมูลหลัก", PermissionActions.CRUD),
+            new(PermissionModules.PRODUCT, "สินค้า", "ข้อมูลหลัก", PermissionActions.CRUD),
+            new(PermissionModules.UOM, "หน่วยนับ", "ข้อมูลหลัก", PermissionActions.CRUD),
+            new(PermissionModules.PAYMENT_TERM, "เงื่อนไขการชำระเงิน", "ข้อมูลหลัก", PermissionActions.CRUD),
 
-            new(PermissionModules.PR, "ใบขอซื้อ (PR)", "Purchase", PermissionActions.DOCUMENT),
-            new(PermissionModules.PO, "ใบสั่งซื้อ (PO)", "Purchase", PermissionActions.DOCUMENT),
-            new(PermissionModules.GR, "ใบรับสินค้า (GR)", "Purchase", PermissionActions.DOCUMENT),
+            new(PermissionModules.PR, "ใบขอซื้อ (PR)", "จัดซื้อ", PermissionActions.DOCUMENT),
+            new(PermissionModules.PO, "ใบสั่งซื้อ (PO)", "จัดซื้อ", PermissionActions.DOCUMENT),
+            new(PermissionModules.GR, "ใบรับสินค้า (GR)", "จัดซื้อ", PermissionActions.DOCUMENT),
 
-            new(PermissionModules.QUOTATION, "ใบเสนอราคา", "Sales", PermissionActions.DOCUMENT),
-            new(PermissionModules.INVOICE, "ใบแจ้งหนี้", "Sales", PermissionActions.DOCUMENT),
-            new(PermissionModules.RECEIPT, "ใบเสร็จรับเงิน", "Sales", PermissionActions.DOCUMENT),
+            new(PermissionModules.QUOTATION, "ใบเสนอราคา", "ขาย", PermissionActions.DOCUMENT),
+            new(PermissionModules.INVOICE, "ใบแจ้งหนี้", "ขาย", PermissionActions.DOCUMENT),
+            new(PermissionModules.RECEIPT, "ใบเสร็จรับเงิน", "ขาย", PermissionActions.DOCUMENT),
 
-            new(PermissionModules.INVENTORY, "สต็อกสินค้า", "Inventory", PermissionActions.VIEW_ONLY),
-            new(PermissionModules.REPORT, "รายงาน", "Report", PermissionActions.VIEW_ONLY),
+            new(PermissionModules.INVENTORY, "สต็อกสินค้า", "คลังสินค้า", PermissionActions.VIEW_ONLY),
+            new(PermissionModules.REPORT, "รายงาน", "รายงาน", PermissionActions.VIEW_ONLY),
         };
 
         /// <summary>รวมเป็นรหัสสิทธิ์ เช่น Code("PO", "APPROVE") => "PO.APPROVE"</summary>

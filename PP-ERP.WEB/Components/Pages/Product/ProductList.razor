@@ -7,8 +7,8 @@
 
 <ListPage TValue="RESULT_PRODUCT_DTO"
           DataSource="@DataSource"
-          Title="Product"
-          Breadcrumb="Master Data > Product"
+          Title="สินค้า"
+          Breadcrumb="ข้อมูลหลัก > สินค้า"
           CreateUrl="/product/create"
           IsLoading="@IsLoading"
           ViewUrl="@(x => $"/product/{x.PRODUCT_ID}")"
@@ -16,8 +16,8 @@
           ItemName="@(x => x.PRODUCT_NAME)"
           OnDelete="@((RESULT_PRODUCT_DTO x) => _handleDelete(x))">
     <Columns>
-        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.PRODUCT_CODE)" HeaderText="Code" Width="130"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.PRODUCT_NAME)" HeaderText="Product Name" Width="260">
+        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.PRODUCT_CODE)" HeaderText="รหัส" Width="130"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.PRODUCT_NAME)" HeaderText="ชื่อสินค้า" Width="260">
             <Template>
                 @{
                     var item = (context as RESULT_PRODUCT_DTO);
@@ -28,10 +28,10 @@
                 }
             </Template>
         </GridColumn>
-        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.UOM_NAME)" HeaderText="Unit" Width="100"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.SALE_PRICE)" HeaderText="Sale Price" Width="130" Format="N2" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Right"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.PURCHASE_PRICE)" HeaderText="Purchase Price" Width="140" Format="N2" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Right"></GridColumn>
-        <GridColumn HeaderText="Stock" Width="100" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.UOM_NAME)" HeaderText="หน่วย" Width="100"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.SALE_PRICE)" HeaderText="ราคาขาย" Width="130" Format="N2" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Right"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_PRODUCT_DTO.PURCHASE_PRICE)" HeaderText="ราคาซื้อ" Width="140" Format="N2" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Right"></GridColumn>
+        <GridColumn HeaderText="สต็อก" Width="100" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
             <Template>
                 @{
                     var item = (context as RESULT_PRODUCT_DTO);
@@ -42,7 +42,7 @@
                 }
             </Template>
         </GridColumn>
-        <GridColumn HeaderText="Status" Width="110" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+        <GridColumn HeaderText="สถานะ" Width="110" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
             <Template>
                 @{
                     var item = (context as RESULT_PRODUCT_DTO);

@@ -7,8 +7,8 @@
 
 <ListPage TValue="RESULT_VENDOR_DTO"
           DataSource="@DataSource"
-          Title="Vendor"
-          Breadcrumb="Master Data > Vendor"
+          Title="ผู้ขาย"
+          Breadcrumb="ข้อมูลหลัก > ผู้ขาย"
           CreateUrl="/vendor/create"
           IsLoading="@IsLoading"
           ViewUrl="@(x => $"/vendor/{x.VENDOR_ID}")"
@@ -16,8 +16,8 @@
           ItemName="@(x => x.VENDOR_NAME)"
           OnDelete="@((RESULT_VENDOR_DTO x) => _handleDelete(x))">
     <Columns>
-        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.VENDOR_CODE)" HeaderText="Code" Width="130"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.VENDOR_NAME)" HeaderText="Vendor Name" Width="250">
+        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.VENDOR_CODE)" HeaderText="รหัส" Width="130"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.VENDOR_NAME)" HeaderText="ชื่อผู้ขาย" Width="250">
             <Template>
                 @{
                     var item = (context as RESULT_VENDOR_DTO);
@@ -28,11 +28,11 @@
                 }
             </Template>
         </GridColumn>
-        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.TAX_NO)" HeaderText="Tax ID" Width="150"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.CONTACT_NAME)" HeaderText="Contact" Width="160"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.PHONE)" HeaderText="Phone" Width="140"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.PAYMENT_TERM_NAME)" HeaderText="Payment Term" Width="160"></GridColumn>
-        <GridColumn HeaderText="Status" Width="110" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.TAX_NO)" HeaderText="เลขประจำตัวผู้เสียภาษี" Width="150"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.CONTACT_NAME)" HeaderText="ผู้ติดต่อ" Width="160"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.PHONE)" HeaderText="โทรศัพท์" Width="140"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_VENDOR_DTO.PAYMENT_TERM_NAME)" HeaderText="เงื่อนไขการชำระเงิน" Width="160"></GridColumn>
+        <GridColumn HeaderText="สถานะ" Width="110" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
             <Template>
                 @{
                     var item = (context as RESULT_VENDOR_DTO);

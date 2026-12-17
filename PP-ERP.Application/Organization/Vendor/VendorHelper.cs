@@ -42,10 +42,10 @@ namespace PP_ERP.Application.Organization.Vendor
         public static async Task ValidateAsync(IUnitOfWork unitOfWork, PARAM_VENDOR_DTO data, int? excludeId)
         {
             if (string.IsNullOrWhiteSpace(data.VENDOR_CODE))
-                throw new ValidationException("กรุณาระบุ VENDOR_CODE");
+                throw new ValidationException("กรุณาระบุรหัสผู้ขาย");
 
             if (string.IsNullOrWhiteSpace(data.VENDOR_NAME))
-                throw new ValidationException("กรุณาระบุ VENDOR_NAME");
+                throw new ValidationException("กรุณาระบุชื่อผู้ขาย");
 
             var code = data.VENDOR_CODE!.Trim();
             var duplicated = await unitOfWork.Vendor.AnyAsync(x =>

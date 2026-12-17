@@ -17,9 +17,9 @@
 @inject PaymentTermService PaymentTermService
 
 <InfoPage Title="@_getTitle()"
-          Breadcrumb="Master Data > Payment Term > ข้อมูลเงื่อนไขการชำระเงิน"
+          Breadcrumb="ข้อมูลหลัก > เงื่อนไขการชำระเงิน > ข้อมูลเงื่อนไขการชำระเงิน"
           Mode="@CurrentMode"
-          InfoLabel="Code#"
+          InfoLabel="รหัส"
           InfoValue="@Model.PAYMENT_TERM_CODE"
           IsLoading="@IsLoading"
           OnSaveAsync="_handleSave"
@@ -32,24 +32,24 @@
         <InfoSection Title="ทั่วไป">
             <div class="row g-3">
                 <div class="col-md-3">
-                    <CodeField Label="Code" @bind-Value="Model.PAYMENT_TERM_CODE" IsAuto="@_autoCode" ReadOnly="@IsReadOnly" Errors="_errors" Key="PAYMENT_TERM_CODE" />
+                    <CodeField Label="รหัส" @bind-Value="Model.PAYMENT_TERM_CODE" IsAuto="@_autoCode" ReadOnly="@IsReadOnly" Errors="_errors" Key="PAYMENT_TERM_CODE" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("PAYMENT_TERM_NAME")">
-                        <label class="form-label">Name <span class="text-danger">*</span></label>
+                        <label class="form-label">ชื่อ <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.PAYMENT_TERM_NAME" Readonly="@IsReadOnly" />
                     </div>
                     <FieldError Errors="_errors" Key="PAYMENT_TERM_NAME" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Credit Days</label>
+                        <label class="form-label">จำนวนวันเครดิต</label>
                         <SfNumericTextBox TValue="int" @bind-Value="Model.CREDIT_DAYS" Min="0" Format="N0" Readonly="@IsReadOnly" ShowSpinButton="false" />
                     </div>
                 </div>
                 <div class="col-md-12">
                     <div class="pp-field">
-                        <label class="form-label">Comment</label>
+                        <label class="form-label">หมายเหตุ</label>
                         <SfTextBox @bind-Value="Model.COMMENTS" Readonly="@IsReadOnly" Multiline="true" />
                     </div>
                 </div>
@@ -145,8 +145,8 @@
     {
         _errors.Clear();
         if (!_autoCode)
-            _errors.Require("PAYMENT_TERM_CODE", Model.PAYMENT_TERM_CODE, "Code");
-        _errors.Require("PAYMENT_TERM_NAME", Model.PAYMENT_TERM_NAME, "Name");
+            _errors.Require("PAYMENT_TERM_CODE", Model.PAYMENT_TERM_CODE, "รหัส");
+        _errors.Require("PAYMENT_TERM_NAME", Model.PAYMENT_TERM_NAME, "ชื่อ");
         if (_errors.Any)
         {
             Toast.Error("ยังบันทึกไม่ได้", "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");
@@ -171,9 +171,10 @@
         return false;
     }
 
+    // Go to the /edit URL so the address bar matches the mode (refresh/back keep it)
     private void _handleEdit()
     {
-        CurrentMode = PageMode.Edit;
+        Navigation.NavigateTo($"/payment-term/{Id}/edit");
     }
 
     private async Task _handleDelete()

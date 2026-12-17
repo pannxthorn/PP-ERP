@@ -9,6 +9,8 @@ builder.Services.AddRazorComponents()
                 .AddInteractiveServerComponents();
 
 builder.Services.AddSyncfusionBlazor();
+// Thai text for Syncfusion grid/pager/dropdowns (UI is Thai-only)
+builder.Services.AddSingleton(typeof(ISyncfusionStringLocalizer), typeof(PP_ERP.WEB.Services.Ui.SyncfusionThaiLocalizer));
 builder.Services.AddHttpClient();
 
 // Services

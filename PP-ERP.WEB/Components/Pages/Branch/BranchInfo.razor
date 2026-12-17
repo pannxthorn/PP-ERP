@@ -17,9 +17,9 @@
 @inject CompanyService CompanyService
 
 <InfoPage Title="@_getTitle()"
-          Breadcrumb="Organization Management > Branch > ข้อมูลสาขา"
+          Breadcrumb="องค์กร > สาขา > ข้อมูลสาขา"
           Mode="@CurrentMode"
-          InfoLabel="Code#"
+          InfoLabel="รหัส"
           InfoValue="@Model.BRANCH_CODE"
           IsLoading="@IsLoading"
           OnSaveAsync="_handleSave"
@@ -33,7 +33,7 @@
             <div class="row g-3">
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("COMPANY_ID")">
-                        <label class="form-label">Company <span class="text-danger">*</span></label>
+                        <label class="form-label">บริษัท <span class="text-danger">*</span></label>
                         <SfDropDownList TValue="int" TItem="RESULT_COMPANY_DTO"
                                         Value="@Model.COMPANY_ID"
                                         ValueChanged="@((int val) => Model.COMPANY_ID = val)"
@@ -47,21 +47,21 @@
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("BRANCH_CODE")">
-                        <label class="form-label">Branch Code <span class="text-danger">*</span></label>
+                        <label class="form-label">รหัสสาขา <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.BRANCH_CODE" Readonly="@IsReadOnly" />
                     </div>
                     <FieldError Errors="_errors" Key="BRANCH_CODE" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("BRANCH_NAME")">
-                        <label class="form-label">Branch Name <span class="text-danger">*</span></label>
+                        <label class="form-label">ชื่อสาขา <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.BRANCH_NAME" Readonly="@IsReadOnly" />
                     </div>
                     <FieldError Errors="_errors" Key="BRANCH_NAME" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Headquarter</label>
+                        <label class="form-label">สำนักงานใหญ่</label>
                         <div>
                             <SfCheckBox Label="สาขาสำนักงานใหญ่" TChecked="bool"
                                         Checked="@Model.IS_HEADQUARTER"
@@ -72,19 +72,19 @@
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Phone</label>
+                        <label class="form-label">โทรศัพท์</label>
                         <SfTextBox @bind-Value="Model.PHONE" Readonly="@IsReadOnly" />
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Email</label>
+                        <label class="form-label">อีเมล</label>
                         <SfTextBox @bind-Value="Model.EMAIL" Readonly="@IsReadOnly" />
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Line</label>
+                        <label class="form-label">LINE</label>
                         <SfTextBox @bind-Value="Model.LINE" Readonly="@IsReadOnly" />
                     </div>
                 </div>
@@ -98,7 +98,7 @@
             <div class="row g-3 mt-1">
                 <div class="col-md-12">
                     <div class="pp-field">
-                        <label class="form-label">Comment</label>
+                        <label class="form-label">หมายเหตุ</label>
                         <SfTextBox @bind-Value="Model.COMMENT" Readonly="@IsReadOnly" Multiline="true" />
                     </div>
                 </div>
@@ -200,9 +200,9 @@
     private async Task<bool> _handleSave()
     {
         _errors.Clear();
-        _errors.Require("COMPANY_ID", Model.COMPANY_ID, "Company");
-        _errors.Require("BRANCH_CODE", Model.BRANCH_CODE, "Branch Code");
-        _errors.Require("BRANCH_NAME", Model.BRANCH_NAME, "Branch Name");
+        _errors.Require("COMPANY_ID", Model.COMPANY_ID, "บริษัท");
+        _errors.Require("BRANCH_CODE", Model.BRANCH_CODE, "รหัสสาขา");
+        _errors.Require("BRANCH_NAME", Model.BRANCH_NAME, "ชื่อสาขา");
         if (_errors.Any)
         {
             Toast.Error("ยังบันทึกไม่ได้", "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");
@@ -226,9 +226,10 @@
         return false;
     }
 
+    // Go to the /edit URL so the address bar matches the mode (refresh/back keep it)
     private void _handleEdit()
     {
-        CurrentMode = PageMode.Edit;
+        Navigation.NavigateTo($"/branch/{Id}/edit");
     }
 
     private async Task _handleDelete()

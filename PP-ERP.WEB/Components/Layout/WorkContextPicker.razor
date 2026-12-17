@@ -1,0 +1,164 @@
+@using PP_ERP.WEB.Services.Auth
+@implements IDisposable
+@inject WorkContext WorkContext
+
+@* Topbar company/branch switcher. Documents and running numbers follow this choice (see WorkContext). *@
+
+<div class="pp-ctx @(_open ? "open" : "")">
+    <button type="button" class="pp-ctx-btn" title="เปลี่ยนบริษัท / สาขา" @onclick="_toggle" aria-haspopup="true" aria-expanded="@_open">
+        <span class="pp-ctx-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 21h18" />
+                <path d="M5 21V7l7-4 7 4v14" />
+                <path d="M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1" />
+            </svg>
+        </span>
+        @if (WorkContext.Company == null)
+        {
+            <span class="pp-ctx-text">
+                <span class="pp-ctx-company">ยังไม่มีบริษัท</span>
+                <span class="pp-ctx-branch">เพิ่มบริษัทและสาขาก่อน</span>
+            </span>
+        }
+        else
+        {
+            <span class="pp-ctx-text">
+                <span class="pp-ctx-company">@WorkContext.Company.COMPANY_NAME</span>
+                <span class="pp-ctx-branch">@(WorkContext.Branch?.BRANCH_NAME ?? "ยังไม่มีสาขา")</span>
+            </span>
+            <span class="pp-ctx-code">@(WorkContext.Branch?.BRANCH_CODE ?? WorkContext.Company.COMPANY_CODE)</span>
+        }
+        <svg class="pp-ctx-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9" />
+        </svg>
+    </button>
+
+    @if (_open)
+    {
+        <div class="pp-ctx-backdrop" @onclick="_close"></div>
+        <div class="pp-ctx-panel" role="menu">
+            @if (_loading)
+            {
+                <div class="pp-ctx-empty">กำลังโหลด...</div>
+            }
+            else if (WorkContext.Companies.Count == 0)
+            {
+                <div class="pp-ctx-empty">ยังไม่มีบริษัทในระบบ <a class="pp-link" href="/company/create" @onclick="_close">เพิ่มบริษัท</a></div>
+            }
+            else
+            {
+                @if (WorkContext.Companies.Count > 1)
+                {
+                    <div class="pp-ctx-label">บริษัท</div>
+                    @foreach (var company in WorkContext.Companies)
+                    {
+                        var id = company.COMPANY_ID;
+                        <button type="button" class="pp-ctx-item @(id == _pendingCompanyId ? "active" : "")" role="menuitem" @onclick="() => _pickCompany(id)">
+                            <span class="pp-ctx-item-code">@company.COMPANY_CODE</span>
+                            <span class="pp-ctx-item-name">@company.COMPANY_NAME</span>
+                            @if (id == WorkContext.CompanyId)
+                            {
+                                <span class="pp-ctx-check">@_check</span>
+                            }
+                        </button>
+                    }
+                    <div class="pp-ctx-sep"></div>
+                }
+
+                <div class="pp-ctx-label">สาขา@(WorkContext.Companies.Count > 1 ? $" ของ {_pendingCompanyName}" : "")</div>
+                var branches = WorkContext.BranchesOf(_pendingCompanyId).ToList();
+                @if (branches.Count == 0)
+                {
+                    <div class="pp-ctx-empty">บริษัทนี้ยังไม่มีสาขา <a class="pp-link" href="/branch/create" @onclick="_close">เพิ่มสาขา</a></div>
+                }
+                @foreach (var branch in branches)
+                {
+                    var id = branch.BRANCH_ID;
+                    var selected = id == WorkContext.BranchId && _pendingCompanyId == WorkContext.CompanyId;
+                    <button type="button" class="pp-ctx-item @(selected ? "active" : "")" role="menuitem" @onclick="() => _pickBranch(id)">
+                        <span class="pp-ctx-item-code">@branch.BRANCH_CODE</span>
+                        <span class="pp-ctx-item-name">@branch.BRANCH_NAME</span>
+                        @if (branch.IS_HEADQUARTER)
+                        {
+                            <span class="pp-badge pp-badge-teal">สำนักงานใหญ่</span>
+                        }
+                        @if (selected)
+                        {
+                            <span class="pp-ctx-check">@_check</span>
+                        }
+                    </button>
+                }
+            }
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>Asked before switching (e.g. to warn about unsaved changes). Return false to cancel.</summary>
+    [Parameter] public Func<Task<bool>>? CanSwitch { get; set; }
+
+    private bool _open;
+    private bool _loading;
+    private int? _pendingCompanyId;
+
+    private string? _pendingCompanyName =>
+        WorkContext.Companies.FirstOrDefault(x => x.COMPANY_ID == _pendingCompanyId)?.COMPANY_NAME;
+
+    private static readonly RenderFragment _check = @<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>;
+
+    protected override void OnInitialized()
+    {
+        WorkContext.OnChange += _onChange;
+    }
+
+    private async Task _toggle()
+    {
+        if (_open)
+        {
+            _close();
+            return;
+        }
+
+        _open = true;
+        _pendingCompanyId = WorkContext.CompanyId;
+
+        // Refresh lists on open so a company/branch added a moment ago shows up
+        _loading = WorkContext.Companies.Count == 0;
+        StateHasChanged();
+        await WorkContext.ReloadOptionsAsync();
+        _pendingCompanyId ??= WorkContext.CompanyId;
+        _loading = false;
+    }
+
+    private void _close() => _open = false;
+
+    private async Task _pickCompany(int companyId)
+    {
+        _pendingCompanyId = companyId;
+
+        // Nothing more to choose when the company has at most one branch
+        if (WorkContext.BranchesOf(companyId).Count() <= 1)
+        {
+            await _apply(companyId, null);
+        }
+    }
+
+    private Task _pickBranch(int branchId) => _apply(_pendingCompanyId ?? 0, branchId);
+
+    private async Task _apply(int companyId, int? branchId)
+    {
+        _open = false;
+
+        if (companyId == WorkContext.CompanyId && (branchId == null || branchId == WorkContext.BranchId)) return;
+        if (CanSwitch != null && !await CanSwitch()) return;
+
+        await WorkContext.SetAsync(companyId, branchId);
+    }
+
+    private void _onChange() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        WorkContext.OnChange -= _onChange;
+    }
+}

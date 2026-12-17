@@ -7,10 +7,14 @@ namespace PP_ERP.Application.Interfaces
         string? USERNAME { get; }
         bool IS_AUTHENTICATED { get; }
 
-        /// <summary>บริษัทที่กำลังทำงาน: header X-Company-Id หรือ claim company_id (null = ไม่ระบุ)</summary>
+        /// <summary>
+        /// Company the user is working in: the <c>X-Company-Id</c> header sent by the WEB topbar selector,
+        /// otherwise the <c>company_id</c> claim from login. Null when neither is set.
+        /// Use it to scope documents and running numbers.
+        /// </summary>
         int? COMPANY_ID { get; }
 
-        /// <summary>สาขาที่กำลังทำงาน: header X-Branch-Id หรือ claim branch_id (null = ไม่ระบุ)</summary>
+        /// <summary>Branch the user is working in: <c>X-Branch-Id</c> header, otherwise the <c>branch_id</c> claim.</summary>
         int? BRANCH_ID { get; }
     }
 }
