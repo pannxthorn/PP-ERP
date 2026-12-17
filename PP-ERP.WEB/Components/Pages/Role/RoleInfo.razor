@@ -1,0 +1,337 @@
+@page "/role/create"
+@page "/role/{Id}"
+@page "/role/{Id}/edit"
+
+@using PP_ERP.DTO.Enums
+@using PP_ERP.DTO.Permission
+@using PP_ERP.DTO.Role
+@using PP_ERP.DTO.User
+@using PP_ERP.WEB.Components.Layout
+@using PP_ERP.WEB.Services.Role
+@using PP_ERP.WEB.Services.User
+@using Syncfusion.Blazor.Buttons
+@using Syncfusion.Blazor.DropDowns
+@inject NavigationManager Navigation
+@inject RoleService RoleService
+@inject UserService UserService
+
+<InfoPage Title="@_getTitle()"
+          Breadcrumb="User Management > Role & Permission > ข้อมูล Role"
+          Mode="@CurrentMode"
+          IsLoading="@IsLoading"
+          OnSave="_handleSave"
+          OnEdit="_handleEdit"
+          OnDelete="_handleDelete"
+          OnBack="_handleBack">
+
+    <ChildContent>
+        @if (!string.IsNullOrEmpty(ErrorMessage))
+        {
+            <div class="alert alert-danger py-2">@ErrorMessage</div>
+        }
+
+        <InfoSection Title="ทั่วไป">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Role Code <span class="text-danger">*</span></label>
+                    <SfTextBox @bind-Value="Model.ROLE_CODE" Readonly="@IsReadOnly" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Role Name <span class="text-danger">*</span></label>
+                    <SfTextBox @bind-Value="Model.ROLE_NAME" Readonly="@IsReadOnly" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">ผู้ดูแลระบบ</label>
+                    <div class="mt-2">
+                        <SfCheckBox Label="มีสิทธิ์ทุกเมนู (Administrator)" TChecked="bool"
+                                    Checked="@Model.IS_SYSTEM_ADMIN"
+                                    CheckedChanged="@((bool val) => Model.IS_SYSTEM_ADMIN = val)"
+                                    Disabled="@IsReadOnly" />
+                    </div>
+                </div>
+            </div>
+            <div class="row g-3 mt-1">
+                <div class="col-md-12">
+                    <label class="form-label">Description</label>
+                    <SfTextBox @bind-Value="Model.DESCRIPTION" Readonly="@IsReadOnly" Multiline="true" />
+                </div>
+            </div>
+        </InfoSection>
+
+        <InfoSection Title="สิทธิ์การใช้งาน">
+            @if (Model.IS_SYSTEM_ADMIN)
+            {
+                <div class="text-muted">Role ผู้ดูแลระบบได้รับสิทธิ์ทุกเมนูโดยอัตโนมัติ</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="min-width:220px">เมนู</th>
+                                <th class="text-center" style="width:90px">ทั้งหมด</th>
+                                @foreach (var action in AllActions)
+                                {
+                                    <th class="text-center" style="width:90px">@PermissionActions.GetName(action)</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var group in Catalog.GroupBy(m => m.GROUP_NAME))
+                            {
+                                <tr class="table-secondary">
+                                    <td colspan="@(AllActions.Count + 2)" class="fw-semibold">@group.Key</td>
+                                </tr>
+                                @foreach (var module in group)
+                                {
+                                    <tr>
+                                        <td>@module.MODULE_NAME</td>
+                                        <td class="text-center">
+                                            <input type="checkbox" class="form-check-input"
+                                                   checked="@_isModuleAllChecked(module)"
+                                                   disabled="@IsReadOnly"
+                                                   @onchange="@(e => _toggleModule(module, (bool)(e.Value ?? false)))" />
+                                        </td>
+                                        @foreach (var action in AllActions)
+                                        {
+                                            <td class="text-center">
+                                                @if (module.ACTIONS.Contains(action))
+                                                {
+                                                    var code = PermissionCatalog.Code(module.MODULE_CODE, action);
+                                                    <input type="checkbox" class="form-check-input"
+                                                           checked="@SelectedCodes.Contains(code)"
+                                                           disabled="@IsReadOnly"
+                                                           @onchange="@(e => _toggleCode(code, (bool)(e.Value ?? false)))" />
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </InfoSection>
+
+        <InfoSection Title="ผู้ใช้ใน Role นี้">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">ผู้ใช้งาน</label>
+                    <SfMultiSelect TValue="int[]" TItem="RESULT_USER_DTO"
+                                   Value="@Model.USER_IDS.ToArray()"
+                                   ValueChanged="@((int[] val) => Model.USER_IDS = (val ?? Array.Empty<int>()).ToList())"
+                                   DataSource="@UserList"
+                                   Placeholder="เลือกผู้ใช้"
+                                   Mode="VisualMode.Box"
+                                   AllowFiltering="true"
+                                   Enabled="@(!IsReadOnly)">
+                        <MultiSelectFieldSettings Text="USERNAME" Value="USER_ID" />
+                    </SfMultiSelect>
+                </div>
+            </div>
+        </InfoSection>
+    </ChildContent>
+
+    <StatusContent>
+        <SfCheckBox Label="" TChecked="bool"
+                    Checked="@Model.IS_ACTIVE"
+                    CheckedChanged="@((bool val) => Model.IS_ACTIVE = val)"
+                    Disabled="@IsReadOnly" />
+    </StatusContent>
+
+</InfoPage>
+
+@code
+{
+    [Parameter] public string? Id { get; set; }
+
+    private PARAM_ROLE_DTO Model { get; set; } = new();
+    private HashSet<string> SelectedCodes { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    private List<PERMISSION_MODULE_DTO> Catalog { get; set; } = new();
+    private List<string> AllActions { get; set; } = new();
+    private List<RESULT_USER_DTO> UserList { get; set; } = new();
+    private PageMode CurrentMode { get; set; }
+    private bool IsLoading { get; set; } = false;
+    private string? ErrorMessage { get; set; }
+    private bool IsReadOnly => CurrentMode == PageMode.View;
+
+    private string _getTitle()
+    {
+        return CurrentMode switch
+        {
+            PageMode.Create => "เพิ่ม Role",
+            PageMode.Edit => "แก้ไข Role",
+            _ => "ข้อมูล Role"
+        };
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        ErrorMessage = null;
+
+        await _loadCatalog();
+        await _loadUsers();
+
+        if (string.IsNullOrEmpty(Id))
+        {
+            CurrentMode = PageMode.Create;
+            Model = new PARAM_ROLE_DTO { IS_ACTIVE = true };
+            SelectedCodes.Clear();
+        }
+        else if (uri.AbsolutePath.EndsWith("/edit", StringComparison.OrdinalIgnoreCase))
+        {
+            CurrentMode = PageMode.Edit;
+            await _loadRole();
+        }
+        else
+        {
+            CurrentMode = PageMode.View;
+            await _loadRole();
+        }
+    }
+
+    private async Task _loadCatalog()
+    {
+        if (Catalog.Count > 0) return;
+
+        var response = await RoleService.GetPermissionCatalog();
+        Catalog = response.IS_SUCCESS && response.DATA != null
+            ? response.DATA
+            : PermissionCatalog.Modules.ToList();
+
+        // ลำดับคอลัมน์ตามลำดับที่ปรากฏใน catalog (VIEW, CREATE, EDIT, DELETE, APPROVE, ...)
+        AllActions = Catalog.SelectMany(m => m.ACTIONS).Distinct().ToList();
+    }
+
+    private async Task _loadUsers()
+    {
+        var response = await UserService.GetAllUser();
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            UserList = response.DATA;
+        }
+    }
+
+    private async Task _loadRole()
+    {
+        if (!int.TryParse(Id, out var roleId)) return;
+
+        IsLoading = true;
+        var response = await RoleService.GetRoleById(roleId);
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            var data = response.DATA;
+            Model = new PARAM_ROLE_DTO
+            {
+                ROLE_ID = data.ROLE_ID,
+                ROLE_CODE = data.ROLE_CODE,
+                ROLE_NAME = data.ROLE_NAME,
+                DESCRIPTION = data.DESCRIPTION,
+                IS_SYSTEM_ADMIN = data.IS_SYSTEM_ADMIN,
+                IS_ACTIVE = data.IS_ACTIVE,
+                IS_DELETE = data.IS_DELETE,
+                PERMISSION_CODES = data.PERMISSION_CODES,
+                USER_IDS = data.USER_IDS
+            };
+            SelectedCodes = new HashSet<string>(data.PERMISSION_CODES, StringComparer.OrdinalIgnoreCase);
+        }
+        IsLoading = false;
+    }
+
+    private bool _isModuleAllChecked(PERMISSION_MODULE_DTO module) =>
+        module.ACTIONS.All(a => SelectedCodes.Contains(PermissionCatalog.Code(module.MODULE_CODE, a)));
+
+    private void _toggleModule(PERMISSION_MODULE_DTO module, bool isChecked)
+    {
+        foreach (var action in module.ACTIONS)
+        {
+            _toggleCode(PermissionCatalog.Code(module.MODULE_CODE, action), isChecked);
+        }
+    }
+
+    private void _toggleCode(string code, bool isChecked)
+    {
+        if (isChecked) SelectedCodes.Add(code);
+        else SelectedCodes.Remove(code);
+    }
+
+    private async Task _handleSave()
+    {
+        ErrorMessage = null;
+        Model.PERMISSION_CODES = SelectedCodes.ToList();
+
+        if (CurrentMode == PageMode.Create)
+        {
+            var response = await RoleService.CreateRole(Model);
+            await _afterSave(response.IS_SUCCESS, response.RESULT_CONTENT);
+        }
+        else if (CurrentMode == PageMode.Edit && int.TryParse(Id, out var roleId))
+        {
+            var response = await RoleService.UpdateRole(roleId, Model);
+            await _afterSave(response.IS_SUCCESS, response.RESULT_CONTENT);
+        }
+    }
+
+    private async Task _afterSave(bool isSuccess, HttpContent? content)
+    {
+        if (isSuccess)
+        {
+            Navigation.NavigateTo("/role");
+            return;
+        }
+
+        ErrorMessage = await _readError(content, "บันทึกไม่สำเร็จ");
+    }
+
+    private void _handleEdit()
+    {
+        CurrentMode = PageMode.Edit;
+    }
+
+    private async Task _handleDelete()
+    {
+        if (!int.TryParse(Id, out var roleId)) return;
+
+        ErrorMessage = null;
+        var response = await RoleService.DeleteRole(roleId);
+        if (response.IS_SUCCESS)
+        {
+            Navigation.NavigateTo("/role");
+            return;
+        }
+
+        ErrorMessage = await _readError(response.RESULT_CONTENT, "ลบไม่สำเร็จ");
+    }
+
+    private static async Task<string> _readError(HttpContent? content, string fallback)
+    {
+        if (content == null) return fallback;
+
+        try
+        {
+            var raw = await content.ReadAsStringAsync();
+            if (string.IsNullOrWhiteSpace(raw)) return fallback;
+
+            // API ส่งข้อความเป็น JSON string (ภาษาไทยถูก escape เป็น \uXXXX)
+            return raw.TrimStart().StartsWith("\"")
+                ? Newtonsoft.Json.JsonConvert.DeserializeObject<string>(raw) ?? fallback
+                : raw;
+        }
+        catch
+        {
+            return fallback;
+        }
+    }
+
+    private void _handleBack()
+    {
+        Navigation.NavigateTo("/role");
+    }
+}

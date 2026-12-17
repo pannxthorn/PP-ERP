@@ -19,6 +19,9 @@ namespace PP_ERP.Application.UnitOfWork
         IRepositories<FLEX> Flex { get; }
         IRepositories<FLEX_ITEM> FlexItem { get; }
         IRepositories<SYS_USER> User { get; }
+        IRepositories<ROLE> Role { get; }
+        IRepositories<ROLE_PERMISSION> RolePermission { get; }
+        IRepositories<USER_ROLE> UserRole { get; }
 
         #endregion [Repository]
 

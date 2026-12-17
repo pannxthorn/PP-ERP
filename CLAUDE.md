@@ -33,7 +33,7 @@ Clean Architecture .NET 8 solution with 6 projects across 4 layers:
 
 **Application** (`PP-ERP.Application`) — Business logic via MediatR v13 (CQRS pattern). Contains:
 - `Repositories/IRepositories.cs` — Generic repository interface with async CRUD, predicate queries, includes, AsNoTracking, AsSplitQuery support
-- `UnitOfWork/IUnitOfWork.cs` — Exposes typed repository properties (`Company`, `Branch`, `Flex`, `FlexItem`, `User`) plus transaction management
+- `UnitOfWork/IUnitOfWork.cs` — Exposes typed repository properties (`Company`, `Branch`, `Flex`, `FlexItem`, `User`, `Role`, `RolePermission`, `UserRole`) plus transaction management
 - `Organization/{Entity}/Queries|Commands/` — MediatR handlers organized by domain area then by operation type
 - `Interfaces/IBlobStorageService.cs` — File storage abstraction (upload/delete/list, public & private containers, CDN support)
 - `Interfaces/IDocumentNumberService.cs` — Auto document numbers (`GenerateAsync(companyId, branchId, documentType, documentDate, userId)`), implemented in Infrastructure with a row-locked (`UPDLOCK, HOLDLOCK`) counter in `DOCUMENT_RUNNING` keyed by company/branch/type/period. Call it inside `IUnitOfWork.ExecuteInTransactionAsync` so the number is reserved with the document. Format tokens: `{PREFIX} {BRANCH} {YYYY} {YY} {BYYYY} {BYY} {MM} {DD} {RUNNING}`; default `{PREFIX}{YY}{MM}-{RUNNING}`, 4 digits, monthly reset
@@ -109,6 +109,14 @@ All API communication uses wrapper types from `PP-ERP.DTO/BaseDTO/`:
 - `PARAM_REST_REQUEST` — Wraps request payloads; includes `ACCESS_TOKEN` and `AUTO_SERIALIZE_OBJECT_REQUEST_BODY`
 - `RESULT_REST_RESPONSE<T>` — Wraps API responses with `IS_SUCCESS`, `STATUS_CODE`, `RESULT_CONTENT`, `DATA`
 - `BASE_AZURE_BLOB` — File upload response: `FILE_NAME`, `FILE_URL`, `IS_SUCCESS`
+
+## Role & Permission
+
+- Entities: `ROLE` (with `IS_SYSTEM_ADMIN` = all permissions; seeded `ADMIN` role id 1), `ROLE_PERMISSION` (`ROLE_ID` + `PERMISSION_CODE`), `USER_ROLE` (`USER_ID` + `ROLE_ID`). Link rows are soft-deleted/reactivated on sync, never re-inserted (unique indexes).
+- Permission codes are `{MODULE}.{ACTION}` (e.g. `PO.APPROVE`). The catalog lives in `PP-ERP.DTO/Permission/` (`PermissionModules`, `PermissionActions`, `PermissionCatalog`) and is shared by API and WEB. **New module → add it to `PermissionModules` and `PermissionCatalog.Modules`.**
+- API check: decorate actions with `[RequirePermission(PermissionModules.X, PermissionActions.Y)]` (`PP-ERP.API/Authorization/`). It reads USER_ID from the JWT `sub` claim (falls back to `ClaimTypes.NameIdentifier` / `USER_ID`), returns 401/403. Enforcement is off until `Permission:Enforce` is `true` in API appsettings.
+- `QueryGetUserPermission` returns a user's effective permissions (`RESULT_USER_PERMISSION_DTO.Has(...)`); exposed at `GET api/permission/user/{id}` and `GET api/permission/me`. `GET api/permission` returns the catalog.
+- WEB: `/role` list and `RoleInfo` page with a permission matrix and user assignment (`RoleService`).
 
 ## Authentication
 

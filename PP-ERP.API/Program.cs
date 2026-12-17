@@ -1,3 +1,4 @@
+using PP_ERP.API.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -79,6 +80,10 @@ builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 // Add layers
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// Permission check ([RequirePermission]) - เปิด Permission:Enforce หลังมีระบบ login/JWT
+builder.Services.Configure<PermissionOptions>(
+    builder.Configuration.GetSection(PermissionOptions.SectionName));
 
 
 var app = builder.Build();
