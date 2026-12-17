@@ -1,20 +1,18 @@
 namespace PP_ERP.Application.Interfaces
 {
     /// <summary>
-    /// ออกเลขที่เอกสารอัตโนมัติจากตาราง DOCUMENT_RUNNING
+    /// ออกเลขที่เอกสาร / รหัส master data อัตโนมัติจากตาราง DOCUMENT_RUNNING
+    /// รูปแบบ (PREFIX / FORMAT / RUNNING_LENGTH / RESET_TYPE) มาจาก DOCUMENT_RUNNING_SETTING
+    /// ถ้ายังไม่ได้ตั้งค่า ใช้ค่า default ใน DocumentRunningCatalog
     /// </summary>
     public interface IDocumentNumberService
     {
         /// <summary>
-        /// จองเลขที่เอกสารถัดไป (row-locked) แล้วคืนเลขที่ตาม FORMAT ของงวดนั้น
+        /// จองเลขที่เอกสารถัดไป (row-locked) ของ (บริษัท, สาขา, ประเภทเอกสาร, งวด)
         /// <para>
         /// ถ้ามี transaction เปิดอยู่แล้ว (เช่นเรียกใน IUnitOfWork.ExecuteInTransactionAsync)
         /// จะใช้ transaction เดิม เลขจะถูกจองไปพร้อมกับการบันทึกเอกสาร และถ้า rollback เลขก็จะไม่ถูกใช้
         /// ถ้าไม่มี จะเปิด transaction ของตัวเองแล้ว commit ทันที
-        /// </para>
-        /// <para>
-        /// งวดแรกของ (บริษัท, สาขา, ประเภทเอกสาร) จะใช้ค่า default ของประเภทนั้น
-        /// งวดถัดไปจะคัดลอก PREFIX / FORMAT / RUNNING_LENGTH / RESET_TYPE จากงวดล่าสุด
         /// </para>
         /// </summary>
         /// <param name="companyId">COMPANY_ID</param>
@@ -24,5 +22,16 @@ namespace PP_ERP.Application.Interfaces
         /// <param name="userId">ผู้ทำรายการ</param>
         Task<string> GenerateAsync(int companyId, int branchId, string documentType, DateTime documentDate, int userId,
                                    CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// จองรหัสถัดไปแบบใช้ร่วมทั้งระบบ (ไม่แยกบริษัท/สาขา) สำหรับ master data เช่น VENDOR, CUSTOMER
+        /// </summary>
+        Task<string> GenerateAsync(string documentType, DateTime documentDate, int userId,
+                                   CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// true = ประเภทนี้ตั้งให้ระบบสร้างรหัสเอง (หน้าจอปิดช่อง Code และ API ไม่รับรหัสจากผู้ใช้)
+        /// </summary>
+        Task<bool> IsAutoAsync(string documentType, CancellationToken cancellationToken = default);
     }
 }

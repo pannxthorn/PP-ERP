@@ -1,0 +1,78 @@
+@page "/document-running"
+@using PP_ERP.DTO.DocumentRunning
+@using PP_ERP.WEB.Services.DocumentRunning
+@inject DocumentRunningService DocumentRunningService
+
+<ListPage TValue="RESULT_DOCUMENT_RUNNING_SETTING_DTO"
+          DataSource="@DataSource"
+          Title="Document Numbering"
+          Breadcrumb="Setting > เลขที่เอกสารอัตโนมัติ"
+          IsLoading="@IsLoading"
+          ViewUrl="@(x => $"/document-running/{x.DOCUMENT_TYPE}")"
+          EditUrl="@(x => $"/document-running/{x.DOCUMENT_TYPE}/edit")">
+    <Columns>
+        <GridColumn Field="@nameof(RESULT_DOCUMENT_RUNNING_SETTING_DTO.DOCUMENT_NAME)" HeaderText="ประเภท" Width="260">
+            <Template>
+                @{
+                    var item = (context as RESULT_DOCUMENT_RUNNING_SETTING_DTO);
+                    if (item != null)
+                    {
+                        <a class="pp-link" href="/document-running/@item.DOCUMENT_TYPE">@item.DOCUMENT_NAME</a>
+                    }
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_DOCUMENT_RUNNING_SETTING_DTO.GROUP_NAME)" HeaderText="กลุ่ม" Width="130"></GridColumn>
+        <GridColumn HeaderText="ช่อง Code" Width="150" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+            <Template>
+                @{
+                    var item = (context as RESULT_DOCUMENT_RUNNING_SETTING_DTO);
+                    if (item != null)
+                    {
+                        <span class="pp-badge @(item.IS_AUTO ? "pp-badge-teal" : "pp-badge-navy")">@(item.IS_AUTO ? "อัตโนมัติ" : "พิมพ์เอง")</span>
+                    }
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_DOCUMENT_RUNNING_SETTING_DTO.FORMAT)" HeaderText="รูปแบบ" Width="230"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_DOCUMENT_RUNNING_SETTING_DTO.SAMPLE_NO)" HeaderText="ตัวอย่าง" Width="170">
+            <Template>
+                @{
+                    var item = (context as RESULT_DOCUMENT_RUNNING_SETTING_DTO);
+                    if (item != null)
+                    {
+                        <span class="pp-doc-sample">@item.SAMPLE_NO</span>
+                    }
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn HeaderText="รีเซ็ตเลข" Width="120">
+            <Template>
+                @{
+                    var item = (context as RESULT_DOCUMENT_RUNNING_SETTING_DTO);
+                    if (item != null)
+                    {
+                        @DocumentRunningResetTypes.GetName(item.RESET_TYPE)
+                    }
+                }
+            </Template>
+        </GridColumn>
+    </Columns>
+</ListPage>
+
+@code
+{
+    public List<RESULT_DOCUMENT_RUNNING_SETTING_DTO> DataSource { get; set; } = new();
+    public bool IsLoading { get; set; } = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = true;
+        var response = await DocumentRunningService.GetAllSetting();
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            DataSource = response.DATA;
+        }
+        IsLoading = false;
+    }
+}

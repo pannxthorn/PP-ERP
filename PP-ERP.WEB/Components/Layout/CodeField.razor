@@ -1,0 +1,39 @@
+@namespace PP_ERP.WEB.Components.Layout
+@using PP_ERP.WEB.Services.Ui
+
+@*
+    ช่องรหัส (Code) ของหน้า Info
+    IsAuto = true (ตั้งค่าใน "เลขที่เอกสารอัตโนมัติ"): ช่องถูก disable ระบบสร้างรหัสให้ตอนบันทึก
+*@
+<div class="pp-field @(IsAuto ? "pp-field-auto" : null) @Errors?.Css(Key)">
+    <label class="form-label">
+        @Label
+        @if (IsAuto)
+        {
+            <span class="pp-auto-pill" title="ระบบสร้างรหัสให้อัตโนมัติ ตั้งค่าได้ที่เมนู เลขที่เอกสารอัตโนมัติ">AUTO</span>
+        }
+        else if (Required)
+        {
+            <span class="text-danger"> *</span>
+        }
+    </label>
+    <SfTextBox Value="@Value"
+               ValueChanged="@((string v) => ValueChanged.InvokeAsync(v))"
+               ValueExpression="@(() => Value)"
+               Enabled="@(!IsAuto)"
+               Readonly="@ReadOnly"
+               Placeholder="@(IsAuto && string.IsNullOrEmpty(Value) ? "สร้างอัตโนมัติเมื่อบันทึก" : null)" />
+</div>
+<FieldError Errors="Errors" Key="@Key" />
+
+@code
+{
+    [Parameter] public string Label { get; set; } = "Code";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public bool IsAuto { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public bool Required { get; set; } = true;
+    [Parameter] public FormErrors? Errors { get; set; }
+    [Parameter] public string Key { get; set; } = "";
+}

@@ -1,3 +1,4 @@
+using PP_ERP.Application.Common;
 using MediatR;
 using PP_ERP.Application.Interfaces;
 using PP_ERP.Application.UnitOfWork;
@@ -9,11 +10,13 @@ namespace PP_ERP.Application.Organization.Uom
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUserService _currentUser;
+        private readonly IDocumentNumberService _documentNumber;
 
-        public CommandUpdateUomHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+        public CommandUpdateUomHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IDocumentNumberService documentNumber)
         {
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
+            _documentNumber = documentNumber;
         }
 
         public async Task<RESULT_UOM_DTO?> Handle(CommandUpdateUom request, CancellationToken cancellationToken)
@@ -24,6 +27,10 @@ namespace PP_ERP.Application.Organization.Uom
             if (entity == null) return null;
 
             var data = request.Data;
+            // ตั้งให้ออกรหัสอัตโนมัติ: รหัสแก้ไม่ได้ ใช้รหัสเดิมเสมอ
+            if (await _documentNumber.IsAutoAsync(DocumentTypes.Uom))
+                data.UOM_CODE = entity.UOM_CODE;
+
             await UomHelper.ValidateAsync(_unitOfWork, data, request.UOM_ID);
 
             UomHelper.Apply(entity, data);

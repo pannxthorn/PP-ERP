@@ -1,3 +1,4 @@
+using PP_ERP.Application.Common;
 using MediatR;
 using PP_ERP.Application.Interfaces;
 using PP_ERP.Application.UnitOfWork;
@@ -9,11 +10,13 @@ namespace PP_ERP.Application.Organization.Vendor
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUserService _currentUser;
+        private readonly IDocumentNumberService _documentNumber;
 
-        public CommandUpdateVendorHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+        public CommandUpdateVendorHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IDocumentNumberService documentNumber)
         {
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
+            _documentNumber = documentNumber;
         }
 
         public async Task<RESULT_VENDOR_DTO?> Handle(CommandUpdateVendor request, CancellationToken cancellationToken)
@@ -24,6 +27,10 @@ namespace PP_ERP.Application.Organization.Vendor
             if (entity == null) return null;
 
             var data = request.Data;
+            // ตั้งให้ออกรหัสอัตโนมัติ: รหัสแก้ไม่ได้ ใช้รหัสเดิมเสมอ
+            if (await _documentNumber.IsAutoAsync(DocumentTypes.Vendor))
+                data.VENDOR_CODE = entity.VENDOR_CODE;
+
             await VendorHelper.ValidateAsync(_unitOfWork, data, request.VENDOR_ID);
 
             VendorHelper.Apply(entity, data);

@@ -38,18 +38,23 @@ namespace PP_ERP.Infrastructure.Configuration
                 .HasDefaultValueSql("NEWID()");
 
             // Index: one counter per company / branch / document type / period
+            // (SQL Server unique index treats NULLs as equal, so GLOBAL counters are unique too)
             builder.HasIndex(f => new { f.COMPANY_ID, f.BRANCH_ID, f.DOCUMENT_TYPE, f.PERIOD })
-                .IsUnique();
+                .IsUnique()
+                .HasFilter(null);
 
             // Relationships
+            // COMPANY_ID / BRANCH_ID เป็น null สำหรับรหัส master data (scope GLOBAL)
             builder.HasOne(f => f.COMPANY)
                 .WithMany()
                 .HasForeignKey(f => f.COMPANY_ID)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(f => f.BRANCH)
                 .WithMany()
                 .HasForeignKey(f => f.BRANCH_ID)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
         }
     }

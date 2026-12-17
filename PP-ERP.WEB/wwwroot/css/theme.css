@@ -965,3 +965,62 @@ a.pp-stat-light:hover { color: var(--pp-text-strong); }
     .pp-skeleton, .pp-toast { animation: none; }
     * { transition-duration: 0.01ms !important; }
 }
+
+/* =====================================================================
+   Auto document number: Code field filled by the system (CodeField.razor)
+   and the settings page (DocumentRunning)
+   ===================================================================== */
+.pp-field-auto { background: #f7f9fc; box-shadow: none; }
+.pp-field-auto .e-input-group.e-disabled,
+.pp-field-auto .e-disabled { background: transparent !important; opacity: 1; }
+.pp-field-auto .e-input-group.e-disabled input.e-input { -webkit-text-fill-color: var(--pp-text-strong); color: var(--pp-text-strong) !important; }
+.pp-field-auto input.e-input::placeholder { color: var(--pp-muted); -webkit-text-fill-color: var(--pp-muted); font-style: italic; }
+
+.pp-auto-pill {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+    background: var(--pp-teal-soft);
+    color: var(--pp-teal-hover);
+    vertical-align: 1px;
+}
+
+.pp-doc-sample {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 600;
+    color: var(--pp-navy);
+}
+
+.pp-sample-box {
+    padding: 14px 16px;
+    border: 1px dashed var(--pp-border-strong);
+    border-radius: var(--pp-radius-sm);
+    background: var(--pp-teal-soft);
+}
+
+.pp-sample-box .pp-doc-sample { font-size: 1.35rem; }
+
+.pp-token-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.pp-token {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border: 1px solid var(--pp-border);
+    border-radius: var(--pp-radius-sm);
+    background: var(--pp-surface);
+    color: var(--pp-text);
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.pp-token code { color: var(--pp-primary); font-size: 0.75rem; }
+.pp-token:hover { border-color: var(--pp-primary); background: var(--pp-primary-soft); }
+.pp-token:disabled { cursor: default; opacity: 0.6; }
+.pp-token:disabled:hover { border-color: var(--pp-border); background: var(--pp-surface); }

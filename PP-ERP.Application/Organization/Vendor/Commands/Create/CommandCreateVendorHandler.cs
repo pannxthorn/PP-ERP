@@ -1,3 +1,4 @@
+using PP_ERP.Application.Common;
 using MediatR;
 using PP_ERP.Application.Interfaces;
 using PP_ERP.Application.UnitOfWork;
@@ -10,34 +11,48 @@ namespace PP_ERP.Application.Organization.Vendor
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUserService _currentUser;
+        private readonly IDocumentNumberService _documentNumber;
 
-        public CommandCreateVendorHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+        public CommandCreateVendorHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IDocumentNumberService documentNumber)
         {
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
+            _documentNumber = documentNumber;
         }
 
         public async Task<RESULT_VENDOR_DTO> Handle(CommandCreateVendor request, CancellationToken cancellationToken)
         {
             var data = request.Data;
-            await VendorHelper.ValidateAsync(_unitOfWork, data, null);
+            var autoCode = await _documentNumber.IsAutoAsync(DocumentTypes.Vendor);
 
-            var now = DateTime.Now;
-            var entity = new VENDOR
+            // เลขรันถูกจองใน transaction เดียวกับการบันทึก ถ้าบันทึกไม่ผ่าน เลขจะไม่ถูกใช้
+            return await _unitOfWork.ExecuteInTransactionAsync(async () =>
             {
-                IS_DELETE = false,
-                CREATED_BY_ID = _currentUser.USER_ID,
-                CREATED_DATE = now,
-                LAST_UPDATE_ID = _currentUser.USER_ID,
-                LAST_UPDATE_DATE = now,
-                ROW_UN = Guid.NewGuid()
-            };
-            VendorHelper.Apply(entity, data);
+                if (autoCode)
+                {
+                    data.VENDOR_CODE = await AutoCode.NextAsync(_documentNumber, DocumentTypes.Vendor, _currentUser.USER_ID,
+                        code => _unitOfWork.Vendor.AnyAsync(x => x.VENDOR_CODE == code && !x.IS_DELETE));
+                }
 
-            await _unitOfWork.Vendor.AddAsync(entity);
-            await _unitOfWork.SaveChangesAsync();
+                await VendorHelper.ValidateAsync(_unitOfWork, data, null);
 
-            return (await VendorHelper.GetResultAsync(_unitOfWork, entity.VENDOR_ID))!;
+                var now = DateTime.Now;
+                var entity = new VENDOR
+                {
+                    IS_DELETE = false,
+                    CREATED_BY_ID = _currentUser.USER_ID,
+                    CREATED_DATE = now,
+                    LAST_UPDATE_ID = _currentUser.USER_ID,
+                    LAST_UPDATE_DATE = now,
+                    ROW_UN = Guid.NewGuid()
+                };
+                VendorHelper.Apply(entity, data);
+
+                await _unitOfWork.Vendor.AddAsync(entity);
+                await _unitOfWork.SaveChangesAsync();
+
+                return (await VendorHelper.GetResultAsync(_unitOfWork, entity.VENDOR_ID))!;
+            });
         }
     }
 }

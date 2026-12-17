@@ -10,7 +10,10 @@
 @using PP_ERP.WEB.Services.PaymentTerm
 @using Syncfusion.Blazor.Buttons
 @using Syncfusion.Blazor.DropDowns
+@using PP_ERP.DTO.DocumentRunning
+@using PP_ERP.WEB.Services.DocumentRunning
 @inject NavigationManager Navigation
+@inject DocumentRunningService DocumentRunningService
 @inject ToastService Toast
 @inject ConfirmService Confirm
 @inject VendorService VendorService
@@ -32,11 +35,7 @@
         <InfoSection Title="ทั่วไป">
             <div class="row g-3">
                 <div class="col-md-3">
-                    <div class="pp-field @_errors.Css("VENDOR_CODE")">
-                        <label class="form-label">Code <span class="text-danger">*</span></label>
-                        <SfTextBox @bind-Value="Model.VENDOR_CODE" Readonly="@IsReadOnly" />
-                    </div>
-                    <FieldError Errors="_errors" Key="VENDOR_CODE" />
+                    <CodeField Label="Code" @bind-Value="Model.VENDOR_CODE" IsAuto="@_autoCode" ReadOnly="@IsReadOnly" Errors="_errors" Key="VENDOR_CODE" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("VENDOR_NAME")">
@@ -150,6 +149,9 @@
     private PageMode CurrentMode { get; set; }
     private bool IsLoading { get; set; } = false;
     private readonly FormErrors _errors = new();
+
+    /// <summary>ตั้งค่าเลขที่อัตโนมัติไว้: ปิดช่อง Code ให้ API สร้างรหัสตอนบันทึก</summary>
+    private bool _autoCode;
     private bool IsReadOnly => CurrentMode == PageMode.View;
 
     private string _getTitle()
@@ -166,6 +168,7 @@
     {
         var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
         _errors.Clear();
+        _autoCode = await DocumentRunningService.IsAuto(DocumentRunningCatalog.VENDOR);
 
         await _loadLookups();
 
@@ -229,7 +232,8 @@
     private async Task<bool> _handleSave()
     {
         _errors.Clear();
-        _errors.Require("VENDOR_CODE", Model.VENDOR_CODE, "Code");
+        if (!_autoCode)
+            _errors.Require("VENDOR_CODE", Model.VENDOR_CODE, "Code");
         _errors.Require("VENDOR_NAME", Model.VENDOR_NAME, "Name");
         if (_errors.Any)
         {
@@ -245,7 +249,8 @@
 
         if (response.IS_SUCCESS)
         {
-            Toast.Success(isCreate ? "เพิ่มผู้ขายแล้ว" : "บันทึกการแก้ไขแล้ว", Model.VENDOR_NAME);
+            Toast.Success(isCreate ? "เพิ่มผู้ขายแล้ว" : "บันทึกการแก้ไขแล้ว",
+                isCreate && _autoCode && response.DATA != null ? $"{response.DATA.VENDOR_CODE} · {Model.VENDOR_NAME}" : Model.VENDOR_NAME);
             Navigation.NavigateTo("/vendor");
             return true;
         }

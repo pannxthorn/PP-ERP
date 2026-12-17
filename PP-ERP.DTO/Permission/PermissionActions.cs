@@ -15,6 +15,7 @@ namespace PP_ERP.DTO.Permission
         public static readonly IReadOnlyList<string> CRUD = new[] { VIEW, CREATE, EDIT, DELETE };
         public static readonly IReadOnlyList<string> DOCUMENT = new[] { VIEW, CREATE, EDIT, DELETE, APPROVE, CANCEL };
         public static readonly IReadOnlyList<string> VIEW_ONLY = new[] { VIEW };
+        public static readonly IReadOnlyList<string> VIEW_EDIT = new[] { VIEW, EDIT };
 
         public static string GetName(string action) => action switch
         {

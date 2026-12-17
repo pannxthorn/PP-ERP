@@ -22,6 +22,7 @@ namespace PP_ERP.Infrastructure
         public DbSet<PURCHASE_ORDER> PURCHASE_ORDER { get; set; }
         public DbSet<VENDOR> VENDOR { get; set; }
         public DbSet<DOCUMENT_RUNNING> DOCUMENT_RUNNING { get; set; }
+        public DbSet<DOCUMENT_RUNNING_SETTING> DOCUMENT_RUNNING_SETTING { get; set; }
         public DbSet<ROLE> ROLE { get; set; }
         public DbSet<ROLE_PERMISSION> ROLE_PERMISSION { get; set; }
         public DbSet<USER_ROLE> USER_ROLE { get; set; }

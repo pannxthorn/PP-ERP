@@ -1,26 +1,26 @@
+using PP_ERP.DTO.DocumentRunning;
+
 namespace PP_ERP.Application.Common
 {
     /// <summary>
-    /// รหัสประเภทเอกสาร ใช้เป็น key ของ DOCUMENT_RUNNING
+    /// รหัสประเภทเอกสาร / master data ใช้เป็น key ของ DOCUMENT_RUNNING และ DOCUMENT_RUNNING_SETTING
+    /// รายชื่อและค่า default อยู่ที่ <see cref="DocumentRunningCatalog"/>
     /// </summary>
     public static class DocumentTypes
     {
-        public const string PurchaseRequest = "PR";
-        public const string PurchaseOrder = "PO";
-        public const string GoodsReceipt = "GR";
-        public const string Quotation = "QT";
-        public const string Invoice = "IV";
-        public const string Receipt = "RC";
-    }
+        public const string PurchaseRequest = DocumentRunningCatalog.PR;
+        public const string PurchaseOrder = DocumentRunningCatalog.PO;
+        public const string GoodsReceipt = DocumentRunningCatalog.GR;
+        public const string Quotation = DocumentRunningCatalog.QT;
+        public const string Invoice = DocumentRunningCatalog.IV;
+        public const string Receipt = DocumentRunningCatalog.RC;
 
-    /// <summary>
-    /// รอบการรีเซ็ตเลขรัน
-    /// </summary>
-    public static class DocumentRunningResetTypes
-    {
-        public const string Monthly = "MONTHLY";
-        public const string Yearly = "YEARLY";
-        public const string Never = "NEVER";
+        // Master data codes
+        public const string Vendor = DocumentRunningCatalog.VENDOR;
+        public const string Customer = DocumentRunningCatalog.CUSTOMER;
+        public const string Product = DocumentRunningCatalog.PRODUCT;
+        public const string Uom = DocumentRunningCatalog.UOM;
+        public const string PaymentTerm = DocumentRunningCatalog.PAYMENT_TERM;
     }
 
     /// <summary>

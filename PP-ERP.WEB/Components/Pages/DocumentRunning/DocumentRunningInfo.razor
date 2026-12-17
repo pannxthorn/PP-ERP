@@ -1,0 +1,218 @@
+@page "/document-running/{Type}"
+@page "/document-running/{Type}/edit"
+
+@using PP_ERP.DTO.DocumentRunning
+@using PP_ERP.DTO.Enums
+@using PP_ERP.WEB.Services.DocumentRunning
+@using PP_ERP.WEB.Services.Ui
+@using Syncfusion.Blazor.Buttons
+@using Syncfusion.Blazor.DropDowns
+@inject NavigationManager Navigation
+@inject ToastService Toast
+@inject DocumentRunningService DocumentRunningService
+
+<InfoPage Title="@_getTitle()"
+          Breadcrumb="Setting > เลขที่เอกสารอัตโนมัติ > ตั้งค่า"
+          Mode="@CurrentMode"
+          InfoLabel="Type#"
+          InfoValue="@Setting.DOCUMENT_TYPE"
+          IsLoading="@IsLoading"
+          OnSaveAsync="_handleSave"
+          TrackModel="@Model"
+          OnEdit="_handleEdit"
+          OnBack="_handleBack">
+
+    <ChildContent>
+        <InfoSection Title="@Setting.DOCUMENT_NAME">
+            <div class="row g-3">
+                <div class="col-md-12">
+                    <div class="pp-field">
+                        <label class="form-label">ช่อง Code ในหน้า @Setting.DOCUMENT_NAME</label>
+                        <SfCheckBox TChecked="bool"
+                                    Checked="@Model.IS_AUTO"
+                                    CheckedChanged="@((bool val) => Model.IS_AUTO = val)"
+                                    Disabled="@IsReadOnly"
+                                    Label="ใช้เลขที่อัตโนมัติ (ปิดช่อง Code ให้ระบบสร้างรหัสตอนบันทึก)" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field @_errors.Css("PREFIX")">
+                        <label class="form-label">Prefix</label>
+                        <SfTextBox Value="@Model.PREFIX" ValueChanged="@((string v) => Model.PREFIX = v)" ValueExpression="@(() => Model.PREFIX)"
+                                   Input="@((InputEventArgs e) => Model.PREFIX = e.Value)" Readonly="@IsReadOnly" />
+                    </div>
+                    <FieldError Errors="_errors" Key="PREFIX" />
+                </div>
+                <div class="col-md-5">
+                    <div class="pp-field @_errors.Css("FORMAT")">
+                        <label class="form-label">รูปแบบ (Format) <span class="text-danger">*</span></label>
+                        <SfTextBox Value="@Model.FORMAT" ValueChanged="@((string v) => Model.FORMAT = v)" ValueExpression="@(() => Model.FORMAT)"
+                                   Input="@((InputEventArgs e) => Model.FORMAT = e.Value)" Readonly="@IsReadOnly" />
+                    </div>
+                    <FieldError Errors="_errors" Key="FORMAT" />
+                </div>
+                <div class="col-md-2">
+                    <div class="pp-field @_errors.Css("RUNNING_LENGTH")">
+                        <label class="form-label">จำนวนหลักเลขรัน</label>
+                        <SfNumericTextBox TValue="int" @bind-Value="Model.RUNNING_LENGTH" Min="1" Max="@DocumentNumberFormatter.MaxRunningLength"
+                                          Format="N0" Readonly="@IsReadOnly" />
+                    </div>
+                    <FieldError Errors="_errors" Key="RUNNING_LENGTH" />
+                </div>
+                <div class="col-md-2">
+                    <div class="pp-field">
+                        <label class="form-label">รีเซ็ตเลขรัน</label>
+                        <SfDropDownList TValue="string" TItem="ResetOption"
+                                        Value="@Model.RESET_TYPE"
+                                        ValueChanged="@((string val) => Model.RESET_TYPE = val)"
+                                        DataSource="@ResetOptions"
+                                        Enabled="@(!IsReadOnly)">
+                            <DropDownListFieldSettings Text="Text" Value="Value" />
+                        </SfDropDownList>
+                    </div>
+                </div>
+
+                <div class="col-md-12">
+                    <div class="pp-token-list">
+                        @foreach (var token in Tokens)
+                        {
+                            <button type="button" class="pp-token" disabled="@IsReadOnly" @onclick="() => _appendToken(token.Token)"
+                                    title="@(IsReadOnly ? token.Description : $"เพิ่ม {token.Token} ต่อท้ายรูปแบบ")">
+                                <code>@token.Token</code> @token.Description
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                <div class="col-md-12">
+                    <div class="pp-sample-box">
+                        <div class="form-label mb-1">ตัวอย่างเลขที่ถัดไปของวันนี้ (เลขรัน 1@(Setting.SCOPE == DocumentRunningScopes.Branch ? ", สาขา HQ" : ""))</div>
+                        @if (_sample != null)
+                        {
+                            <span class="pp-doc-sample">@_sample</span>
+                        }
+                        else
+                        {
+                            <span class="text-danger">รูปแบบต้องมี {RUNNING}</span>
+                        }
+                        <div class="text-muted small mt-1">
+                            @(Setting.SCOPE == DocumentRunningScopes.Global
+                                ? "รหัส master data ใช้ร่วมกันทั้งระบบ เลขรันต่อเนื่องไม่แยกสาขา ถ้ารหัสที่สร้างชนกับรหัสเดิมที่พิมพ์ไว้ ระบบจะข้ามไปเลขถัดไป"
+                                : "เลขรันแยกตามบริษัทและสาขา การแก้รูปแบบมีผลกับเอกสารใบถัดไป เลขที่ออกไปแล้วไม่เปลี่ยน")
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </InfoSection>
+    </ChildContent>
+
+    <StatusContent>
+        <span class="pp-badge @(Model.IS_AUTO ? "pp-badge-teal" : "pp-badge-navy")">@(Model.IS_AUTO ? "อัตโนมัติ" : "พิมพ์เอง")</span>
+    </StatusContent>
+
+</InfoPage>
+
+@code
+{
+    [Parameter] public string? Type { get; set; }
+
+    private record ResetOption(string Value, string Text);
+
+    private static readonly List<ResetOption> ResetOptions = DocumentRunningResetTypes.All
+        .Select(x => new ResetOption(x, DocumentRunningResetTypes.GetName(x)))
+        .ToList();
+
+    private RESULT_DOCUMENT_RUNNING_SETTING_DTO Setting { get; set; } = new();
+    private PARAM_DOCUMENT_RUNNING_SETTING_DTO Model { get; set; } = new();
+    private PageMode CurrentMode { get; set; }
+    private bool IsLoading { get; set; } = false;
+    private readonly FormErrors _errors = new();
+    private bool IsReadOnly => CurrentMode == PageMode.View;
+
+    // master data ใช้ร่วมทุกสาขา จึงไม่มี {BRANCH}
+    private IEnumerable<(string Token, string Description)> Tokens => DocumentNumberFormatter.Tokens
+        .Where(t => Setting.SCOPE != DocumentRunningScopes.Global || t.Token != "{BRANCH}");
+
+    private string? _sample => DocumentNumberFormatter.TrySample(Model.FORMAT, Model.PREFIX, Model.RUNNING_LENGTH, DateTime.Now);
+
+    private string _getTitle() => CurrentMode == PageMode.Edit ? "แก้ไขเลขที่เอกสารอัตโนมัติ" : "เลขที่เอกสารอัตโนมัติ";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        _errors.Clear();
+        CurrentMode = uri.AbsolutePath.EndsWith("/edit", StringComparison.OrdinalIgnoreCase) ? PageMode.Edit : PageMode.View;
+        await _load();
+    }
+
+    private async Task _load()
+    {
+        if (string.IsNullOrWhiteSpace(Type)) return;
+
+        IsLoading = true;
+        var response = await DocumentRunningService.GetSetting(Type);
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            Setting = response.DATA;
+            Model = new PARAM_DOCUMENT_RUNNING_SETTING_DTO
+            {
+                IS_AUTO = Setting.IS_AUTO,
+                PREFIX = Setting.PREFIX,
+                FORMAT = Setting.FORMAT,
+                RUNNING_LENGTH = Setting.RUNNING_LENGTH,
+                RESET_TYPE = Setting.RESET_TYPE
+            };
+        }
+        else
+        {
+            Toast.Error("ไม่พบประเภทเอกสาร", Type);
+        }
+        IsLoading = false;
+    }
+
+    private void _appendToken(string token)
+    {
+        if (IsReadOnly) return;
+        Model.FORMAT = (Model.FORMAT ?? string.Empty) + token;
+    }
+
+    private async Task<bool> _handleSave()
+    {
+        _errors.Clear();
+        _errors.Require("FORMAT", Model.FORMAT, "รูปแบบ");
+        if (!_errors.Any && !Model.FORMAT.Contains(DocumentNumberFormatter.RunningToken, StringComparison.Ordinal))
+        {
+            _errors.Set("FORMAT", $"รูปแบบต้องมี {DocumentNumberFormatter.RunningToken}");
+        }
+        if (Model.RUNNING_LENGTH < 1 || Model.RUNNING_LENGTH > DocumentNumberFormatter.MaxRunningLength)
+        {
+            _errors.Set("RUNNING_LENGTH", $"1 ถึง {DocumentNumberFormatter.MaxRunningLength} หลัก");
+        }
+        if (_errors.Any)
+        {
+            Toast.Error("ยังบันทึกไม่ได้", "ตรวจช่องที่มีข้อความสีแดง");
+            return false;
+        }
+
+        var response = await DocumentRunningService.UpdateSetting(Setting.DOCUMENT_TYPE, Model);
+        if (response.IS_SUCCESS)
+        {
+            Toast.Success("บันทึกการตั้งค่าแล้ว", Setting.DOCUMENT_NAME);
+            Navigation.NavigateTo("/document-running");
+            return true;
+        }
+
+        Toast.Error("บันทึกไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        return false;
+    }
+
+    private void _handleEdit()
+    {
+        CurrentMode = PageMode.Edit;
+    }
+
+    private void _handleBack()
+    {
+        Navigation.NavigateTo("/document-running");
+    }
+}
