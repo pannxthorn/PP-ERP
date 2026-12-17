@@ -1,105 +1,136 @@
-<div class="sidebar-brand">
-    <div class="brand-logo">
-        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="28" height="28" rx="8" fill="#009ef7"/>
-            <path d="M8 9h5v5H8V9zm7 0h5v5h-5V9zm-7 7h5v5H8v-5zm7 2.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0z" fill="white"/>
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<div class="pp-brand">
+    <div class="pp-brand-mark">
+        <svg width="30" height="30" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="28" height="28" rx="8" fill="#3e6ff4" />
+            <path d="M8 9h5v5H8V9zm7 0h5v5h-5V9zm-7 7h5v5H8v-5zm7 2.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0z" fill="white" />
         </svg>
-        <span class="brand-text">PP-ERP</span>
+    </div>
+    <div class="pp-brand-text">
+        <div class="pp-brand-name"><strong>PP</strong> <span>ERP</span></div>
+        <div class="pp-brand-sub">Mini ERP for Business</div>
+        <div class="pp-brand-date">@DateTime.Today.ToString("MMMM dd, yyyy")</div>
     </div>
 </div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+<nav class="pp-nav-scroll">
+    @foreach (var menuSection in Menu)
+    {
+        <div class="pp-nav-label">@menuSection.Label</div>
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="sidebar-nav">
-        <div class="nav-section-label">Menu</div>
-
-        <div class="nav-item">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="nav-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                        <polyline points="9 22 9 12 15 12 15 22"/>
-                    </svg>
-                </span>
-                <span class="nav-text">Home</span>
-            </NavLink>
-        </div>
-
-        <div class="nav-item-group">
-            <button class="nav-group-toggle @(_orgExpanded ? "expanded" : "")" @onclick="_toggleOrg">
-                <span class="nav-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                    </svg>
-                </span>
-                <span class="nav-text">Organization</span>
-                <span class="nav-arrow">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                </span>
-            </button>
-
-            @if (_orgExpanded)
+        @foreach (var item in menuSection.Items)
+        {
+            if (item.Children.Count == 0)
             {
-                <div class="nav-sub-menu">
-                    <div class="nav-item">
-                        <NavLink class="nav-link" href="company">
-                            <span class="nav-text">Company</span>
-                        </NavLink>
-                    </div>
-                    <div class="nav-item">
-                        <NavLink class="nav-link" href="branch">
-                            <span class="nav-text">Branch</span>
-                        </NavLink>
-                    </div>
+                <NavLink class="pp-nav-link" href="@item.Href" Match="@(item.Href == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)" title="@item.Title">
+                    <span class="pp-nav-icon">@_icon(item.Icon)</span>
+                    <span class="pp-nav-text">@item.Title</span>
+                </NavLink>
+            }
+            else
+            {
+                var expanded = _expanded.Contains(item.Title);
+                <div class="pp-nav-group @(expanded ? "expanded" : "") @(_isGroupActive(item) ? "has-active" : "")">
+                    <button type="button" class="pp-nav-link" title="@item.Title" @onclick="() => _toggleGroup(item)">
+                        <span class="pp-nav-icon">@_icon(item.Icon)</span>
+                        <span class="pp-nav-text">@item.Title</span>
+                        <span class="pp-nav-arrow">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </span>
+                    </button>
+                    @if (expanded)
+                    {
+                        <div class="pp-nav-sub">
+                            @foreach (var child in item.Children)
+                            {
+                                <NavLink class="pp-nav-link" href="@child.Href">
+                                    <span class="pp-nav-text">@child.Title</span>
+                                </NavLink>
+                            }
+                        </div>
+                    }
                 </div>
             }
-        </div>
-        <div class="nav-item-group">
-            <button class="nav-group-toggle @(_userExpanded ? "expanded" : "")" @onclick="_toggleUser">
-                <span class="nav-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                        <circle cx="12" cy="7" r="4"/>
-                    </svg>
-                </span>
-                <span class="nav-text">User Management</span>
-                <span class="nav-arrow">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                </span>
-            </button>
-
-            @if (_userExpanded)
-            {
-                <div class="nav-sub-menu">
-                    <div class="nav-item">
-                        <NavLink class="nav-link" href="user">
-                            <span class="nav-text">User</span>
-                        </NavLink>
-                    </div>
-                    <div class="nav-item">
-                        <NavLink class="nav-link" href="role">
-                            <span class="nav-text">Role & Permission</span>
-                        </NavLink>
-                    </div>
-                </div>
-            }
-        </div>
-    </nav>
-</div>
+        }
+    }
+</nav>
 
 @code
 {
-    private bool _orgExpanded = true;
-    private bool _userExpanded = true;
+    [Parameter] public bool Collapsed { get; set; }
+    [Parameter] public EventCallback OnRequestExpand { get; set; }
 
-    private void _toggleOrg() => _orgExpanded = !_orgExpanded;
-    private void _toggleUser() => _userExpanded = !_userExpanded;
+    // ---------------------------------------------------------------
+    // Menu definition. New module = add an item (or a section) here.
+    // Icon = inner SVG markup for a 24x24 stroke icon.
+    // ---------------------------------------------------------------
+    private static readonly List<MenuSection> Menu = new()
+    {
+        new("Menu", new()
+        {
+            new("Dashboard", "",
+                "<rect x='3' y='3' width='7' height='7' rx='1.5'/><rect x='14' y='3' width='7' height='7' rx='1.5'/><rect x='3' y='14' width='7' height='7' rx='1.5'/><rect x='14' y='14' width='7' height='7' rx='1.5'/>"),
+            new("Organization", null,
+                "<path d='M3 21h18'/><path d='M5 21V7l7-4 7 4v14'/><path d='M9 21v-6h6v6'/><path d='M9 10h.01M15 10h.01'/>",
+                new() { new("Company", "company"), new("Branch", "branch") }),
+            new("User Management", null,
+                "<path d='M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M23 21v-2a4 4 0 0 0-3-3.87'/><path d='M16 3.13a4 4 0 0 1 0 7.75'/>",
+                new() { new("User", "user"), new("Role & Permission", "role") }),
+        })
+    };
+
+    private readonly HashSet<string> _expanded = new();
+
+    protected override void OnInitialized()
+    {
+        // Open every group by default so the menu is discoverable
+        foreach (var item in Menu.SelectMany(s => s.Items).Where(i => i.Children.Count > 0))
+        {
+            _expanded.Add(item.Title);
+        }
+        Navigation.LocationChanged += _onLocationChanged;
+    }
+
+    private async Task _toggleGroup(MenuItem item)
+    {
+        if (Collapsed)
+        {
+            // Rail mode has no room for sub items: expand the sidebar and open this group
+            _expanded.Add(item.Title);
+            await OnRequestExpand.InvokeAsync();
+            return;
+        }
+
+        if (!_expanded.Remove(item.Title))
+        {
+            _expanded.Add(item.Title);
+        }
+    }
+
+    private bool _isGroupActive(MenuItem item)
+    {
+        var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0];
+        return item.Children.Any(c => path == c.Href || path.StartsWith(c.Href + "/"));
+    }
+
+    private static MarkupString _icon(string svgBody) => new(
+        $"<svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>{svgBody}</svg>");
+
+    private void _onLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+        => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Navigation.LocationChanged -= _onLocationChanged;
+
+    private record MenuSection(string Label, List<MenuItem> Items);
+
+    private record MenuItem(string Title, string? Href, string Icon, List<MenuChild>? ChildList = null)
+    {
+        public List<MenuChild> Children => ChildList ?? new();
+    }
+
+    private record MenuChild(string Title, string Href);
 }

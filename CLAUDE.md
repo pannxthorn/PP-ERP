@@ -95,6 +95,14 @@ Located in `PP-ERP.WEB/Components/Layout/`:
 - **`InfoPage.razor`** — Generic detail/edit component. Manages `PageMode` (Create/View/Edit), button states (Save/Edit/Delete/Back), and `IsReadOnly` binding. Uses `ChildContent`, `TabContent`, `StatusContent` RenderFragments.
 - **`InfoSection.razor`** — Collapsible section wrapper for grouping form fields.
 
+## WEB Theme (shared design template)
+
+- All colors, spacing and component styles live in `PP-ERP.WEB/wwwroot/css/theme.css` as CSS variables (`--pp-navy`, `--pp-primary`, `--pp-teal`, `--pp-bg`, ...). It loads after Bootstrap and Syncfusion and restyles both, so pages should **not** hardcode hex colors or add page-level `<style>` blocks; use the classes below or add a variable.
+- Shell: `MainLayout` = `.pp-app` (sidebar with icon rail + topbar + `.pp-content`). The toggle button collapses the sidebar to the rail on desktop and slides it in on mobile (`wwwroot/js/pp-erp.js` → `ppErp.isMobile`, breakpoint 992px).
+- Menu is data-driven: **new module → add an item to the `Menu` list in `NavMenu.razor`** (title, href, inner SVG of a 24x24 stroke icon, optional children).
+- Building blocks: `.pp-page-header` / `.pp-page-title` / `.pp-breadcrumb`, `.pp-card` (+ `-header`, `-title`, `-toolbar`, `-body`), `StatCard` (Variant `navy|blue|teal|light`), `StatusBadge` (document status FLEX code → colored pill), `.pp-badge-*`. `ListPage` and `InfoPage` already render the page header.
+- `app.css` holds only the InfoPage/InfoSection/logo-upload styles, written against the theme variables.
+
 ## WEB Page Routing Convention
 
 Entity pages use these route patterns in `Components/Pages/{Entity}/`:

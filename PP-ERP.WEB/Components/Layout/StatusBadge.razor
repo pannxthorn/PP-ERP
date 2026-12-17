@@ -1,0 +1,19 @@
+@namespace PP_ERP.WEB.Components.Layout
+
+@* Document status pill. Status = FLEX code (DRAFT / APPROVED / CLOSED / CANCELLED) *@
+<span class="pp-badge pp-status-@(Status?.ToLowerInvariant())">@(Text ?? _defaultText)</span>
+
+@code
+{
+    [Parameter] public string? Status { get; set; }
+    [Parameter] public string? Text { get; set; }
+
+    private string _defaultText => Status?.ToUpperInvariant() switch
+    {
+        "DRAFT" => "Draft",
+        "APPROVED" => "Approved",
+        "CLOSED" => "Closed",
+        "CANCELLED" => "Cancelled",
+        _ => Status ?? "-"
+    };
+}

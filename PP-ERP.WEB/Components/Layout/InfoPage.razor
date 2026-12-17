@@ -2,7 +2,7 @@
 @using PP_ERP.DTO.Enums
 
 <!-- Header -->
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="pp-page-header">
     <div class="d-flex align-items-center gap-3">
         <button class="info-back-btn" @onclick="OnBackClicked">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
@@ -12,14 +12,14 @@
             </svg>
         </button>
         <div>
-            <h5 class="mb-0 fw-semibold" style="color: #1a1a2e;">@Title</h5>
+            <h1 class="pp-page-title">@Title</h1>
             @if (!string.IsNullOrEmpty(Breadcrumb))
             {
-                <small style="color: #a0a0b0; font-size: 0.78rem;">@Breadcrumb</small>
+                <div class="pp-breadcrumb">@Breadcrumb</div>
             }
         </div>
     </div>
-    <div class="d-flex gap-2">
+    <div class="pp-page-actions">
         @if (ToolbarContent != null)
         {
             @ToolbarContent
@@ -30,7 +30,7 @@
             {
                 <button class="info-btn info-btn-edit" @onclick="OnEditClicked">
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" >
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                     </svg>
@@ -41,7 +41,7 @@
             {
                 <button class="info-btn info-btn-save" @onclick="OnSaveClicked">
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" >
                         <polyline points="20 6 9 17 4 12"></polyline>
                     </svg>
                     Save
@@ -49,7 +49,7 @@
             }
             <button class="info-btn info-btn-close" @onclick="OnBackClicked">
                 <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
-                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
+                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" >
                     <line x1="18" y1="6" x2="6" y2="18"></line>
                     <line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>
@@ -62,9 +62,9 @@
 <!-- Status Bar -->
 <div class="info-status-bar mb-4">
     <div class="d-flex align-items-center gap-2">
-        <span style="font-weight: 500; color: #1a1a2e;">Info</span>
-        <span style="color: #d0d0d8;">|</span>
-        <span style="color: #a0a0b0;">Status</span>
+        <span class="info-status-title">Info</span>
+        <span class="info-status-sep"></span>
+        <span class="info-status-label">Status</span>
         @if (StatusContent != null)
         {
             @StatusContent
@@ -90,7 +90,7 @@
 @if (IsLoading)
 {
     <div class="d-flex justify-content-center align-items-center py-5">
-        <div class="spinner-border" style="color: #6c63ff;" role="status">
+        <div class="spinner-border text-primary" role="status">
             <span class="visually-hidden">Loading...</span>
         </div>
     </div>
