@@ -156,17 +156,6 @@ h1:focus {
 .info-mode-edit { color: #c07c08; }
 .info-mode-create { color: var(--pp-success); }
 
-/* Bottom action bar (Create / Edit) */
-.info-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 8px;
-    padding: 16px 0 4px;
-}
-
-.info-footer .info-btn { min-width: 110px; height: 42px; }
-
 /* Tab Bar */
 .info-tab-bar {
     background: var(--pp-navy);

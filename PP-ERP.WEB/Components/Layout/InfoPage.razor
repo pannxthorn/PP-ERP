@@ -102,14 +102,6 @@ else
             @ChildContent
         }
     </div>
-
-    @if (ToolbarContent == null && (Mode == PageMode.Create || Mode == PageMode.Edit))
-    {
-        <div class="info-footer">
-            <button type="button" class="info-btn info-btn-close" @onclick="OnBackClicked">Cancel</button>
-            <button type="button" class="info-btn info-btn-save" @onclick="OnSaveClicked">Confirm</button>
-        </div>
-    }
 }
 
 @code

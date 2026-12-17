@@ -102,7 +102,7 @@ Located in `PP-ERP.WEB/Components/Layout/`:
 - Menu is data-driven: **new module → add an item to the `Menu` list in `NavMenu.razor`** (title, href, inner SVG of a 24x24 stroke icon, optional children).
 - Building blocks: `.pp-page-header` / `.pp-page-title` / `.pp-breadcrumb`, `.pp-card` (+ `-header`, `-title`, `-toolbar`, `-body`), `StatCard` (Variant `navy|blue|teal|light`), `StatusBadge` (document status FLEX code → colored pill), `.pp-badge-*`. `ListPage` and `InfoPage` already render the page header.
 - **List pages**: pass columns via `<Columns>` (not `<GridColumns>`) plus `ViewUrl` / `EditUrl` (`Func<TValue,string>`) and `OnDelete` (`EventCallback<TValue>`); `ListPage` then adds the "⋯" row menu and double-click → view. It also renders the "New {Title}" button, search box (grid search), print and filter-bar toggle. Render the name column as `<a class="pp-link" href="/{entity}/{id}">` and flags as `.pp-badge-*`.
-- **Info pages** are full pages (never popups). Wrap each field as `<div class="col-..."><div class="pp-field"><label class="form-label">..</label><SfTextBox .../></div></div>` (boxed field, label inside). `InfoPage` shows a teal strip (`InfoLabel` / `InfoValue`, status, mode) and a bottom Cancel/Confirm bar in Create/Edit.
+- **Info pages** are full pages (never popups). Wrap each field as `<div class="col-..."><div class="pp-field"><label class="form-label">..</label><SfTextBox .../></div></div>` (boxed field, label inside). `InfoPage` shows a teal strip (`InfoLabel` / `InfoValue`, status, mode) Actions (Edit / Confirm / Close) live only in the page header, one place.
 - `app.css` holds only the InfoPage/InfoSection/logo-upload styles, written against the theme variables.
 
 ## WEB Page Routing Convention
