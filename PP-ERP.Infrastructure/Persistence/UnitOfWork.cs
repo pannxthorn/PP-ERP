@@ -31,6 +31,11 @@ namespace PP_ERP.Infrastructure.Persistence
         private IRepositories<ROLE> _role;
         private IRepositories<ROLE_PERMISSION> _rolePermission;
         private IRepositories<USER_ROLE> _userRole;
+        private IRepositories<VENDOR> _vendor;
+        private IRepositories<CUSTOMER> _customer;
+        private IRepositories<UOM> _uom;
+        private IRepositories<PAYMENT_TERM> _paymentTerm;
+        private IRepositories<PRODUCT> _product;
 
         #endregion [Repository instances]
 
@@ -78,6 +83,31 @@ namespace PP_ERP.Infrastructure.Persistence
         public IRepositories<USER_ROLE> UserRole
         {
             get { return _userRole ??= new Repositories<USER_ROLE>(_context); }
+        }
+
+        public IRepositories<VENDOR> Vendor
+        {
+            get { return _vendor ??= new Repositories<VENDOR>(_context); }
+        }
+
+        public IRepositories<CUSTOMER> Customer
+        {
+            get { return _customer ??= new Repositories<CUSTOMER>(_context); }
+        }
+
+        public IRepositories<UOM> Uom
+        {
+            get { return _uom ??= new Repositories<UOM>(_context); }
+        }
+
+        public IRepositories<PAYMENT_TERM> PaymentTerm
+        {
+            get { return _paymentTerm ??= new Repositories<PAYMENT_TERM>(_context); }
+        }
+
+        public IRepositories<PRODUCT> Product
+        {
+            get { return _product ??= new Repositories<PRODUCT>(_context); }
         }
         #endregion [Repository Properties]
 

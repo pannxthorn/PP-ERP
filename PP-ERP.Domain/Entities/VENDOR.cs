@@ -1,9 +1,3 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace PP_ERP.Domain.Entities
 {
     public class VENDOR
@@ -15,6 +9,13 @@ namespace PP_ERP.Domain.Entities
         public string? VENDOR_FULLNAME { get; set; }
         public string? VENDOR_FULLNAME_ENG { get; set; }
         public int? TITLE_ID { get; set; }
+        public string? TAX_NO { get; set; }
+        public string? TAX_BRANCH_NO { get; set; }
+        public string? CONTACT_NAME { get; set; }
+        public string? PHONE { get; set; }
+        public string? EMAIL { get; set; }
+        public string? ADDRESS { get; set; }
+        public int? PAYMENT_TERM_ID { get; set; }
         public string? COMMENTS { get; set; }
         public bool IS_ACTIVE { get; set; }
         public bool IS_DELETE { get; set; }
@@ -25,5 +26,6 @@ namespace PP_ERP.Domain.Entities
         public Guid ROW_UN { get; set; }
 
         public virtual FLEX_ITEM TITLE { get; set; }
+        public virtual PAYMENT_TERM PAYMENT_TERM { get; set; }
     }
 }

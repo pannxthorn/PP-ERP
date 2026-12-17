@@ -1,0 +1,45 @@
+using MediatR;
+using PP_ERP.Application.Interfaces;
+using PP_ERP.Application.UnitOfWork;
+using PP_ERP.Domain.Entities;
+using PP_ERP.DTO.Uom;
+
+namespace PP_ERP.Application.Organization.Uom
+{
+    public class CommandCreateUomHandler : IRequestHandler<CommandCreateUom, RESULT_UOM_DTO>
+    {
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly ICurrentUserService _currentUser;
+
+        public CommandCreateUomHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+        {
+            _unitOfWork = unitOfWork;
+            _currentUser = currentUser;
+        }
+
+        public async Task<RESULT_UOM_DTO> Handle(CommandCreateUom request, CancellationToken cancellationToken)
+        {
+            var data = request.Data;
+            await UomHelper.ValidateAsync(_unitOfWork, data, null);
+
+            var now = DateTime.Now;
+            var entity = new UOM
+            {
+                UOM_CODE = string.Empty,
+                UOM_NAME = string.Empty,
+                IS_DELETE = false,
+                CREATED_BY_ID = _currentUser.USER_ID,
+                CREATED_DATE = now,
+                LAST_UPDATE_ID = _currentUser.USER_ID,
+                LAST_UPDATE_DATE = now,
+                ROW_UN = Guid.NewGuid()
+            };
+            UomHelper.Apply(entity, data);
+
+            await _unitOfWork.Uom.AddAsync(entity);
+            await _unitOfWork.SaveChangesAsync();
+
+            return (await UomHelper.GetResultAsync(_unitOfWork, entity.UOM_ID))!;
+        }
+    }
+}
