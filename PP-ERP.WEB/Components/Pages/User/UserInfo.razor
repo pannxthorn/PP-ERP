@@ -12,7 +12,9 @@
 @using PP_ERP.WEB.Services.Branch
 @using Syncfusion.Blazor.Buttons
 @using Syncfusion.Blazor.DropDowns
+@using PP_ERP.WEB.Services.Ui
 @inject NavigationManager Navigation
+@inject ToastService Toast
 @inject UserService UserService
 @inject CompanyService CompanyService
 @inject BranchService BranchService
@@ -20,8 +22,11 @@
 <InfoPage Title="@_getTitle()"
           Breadcrumb="User Management > User > ข้อมูลผู้ใช้งาน"
           Mode="@CurrentMode"
+          InfoLabel="User#"
+          InfoValue="@Model.USERNAME"
           IsLoading="@IsLoading"
-          OnSave="_handleSave"
+          OnSaveAsync="_handleSave"
+          TrackModel="@Model"
           OnEdit="_handleEdit"
           OnDelete="_handleDelete"
           OnBack="_handleBack">
@@ -30,43 +35,55 @@
         <InfoSection Title="ทั่วไป">
             <div class="row g-3">
                 <div class="col-md-3">
-                    <label class="form-label">Company</label>
-                    <SfDropDownList TValue="int?" TItem="RESULT_COMPANY_DTO"
-                                    Value="@Model.COMPANY_ID"
-                                    ValueChanged="@_onCompanyChanged"
-                                    DataSource="@CompanyList"
-                                    Placeholder="เลือกบริษัท"
-                                    Enabled="@(!IsReadOnly)">
-                        <DropDownListFieldSettings Text="COMPANY_NAME" Value="COMPANY_ID" />
-                    </SfDropDownList>
+                    <div class="pp-field">
+                        <label class="form-label">Company</label>
+                        <SfDropDownList TValue="int?" TItem="RESULT_COMPANY_DTO"
+                                        Value="@Model.COMPANY_ID"
+                                        ValueChanged="@_onCompanyChanged"
+                                        DataSource="@CompanyList"
+                                        Placeholder="เลือกบริษัท"
+                                        Enabled="@(!IsReadOnly)">
+                            <DropDownListFieldSettings Text="COMPANY_NAME" Value="COMPANY_ID" />
+                        </SfDropDownList>
+                    </div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Branch</label>
-                    <SfDropDownList TValue="int?" TItem="RESULT_BRANCH_DTO"
-                                    Value="@Model.BRANCH_ID"
-                                    ValueChanged="@((int? val) => Model.BRANCH_ID = val)"
-                                    DataSource="@FilteredBranchList"
-                                    Placeholder="เลือกสาขา"
-                                    Enabled="@(!IsReadOnly)">
-                        <DropDownListFieldSettings Text="BRANCH_NAME" Value="BRANCH_ID" />
-                    </SfDropDownList>
+                    <div class="pp-field">
+                        <label class="form-label">Branch</label>
+                        <SfDropDownList TValue="int?" TItem="RESULT_BRANCH_DTO"
+                                        Value="@Model.BRANCH_ID"
+                                        ValueChanged="@((int? val) => Model.BRANCH_ID = val)"
+                                        DataSource="@FilteredBranchList"
+                                        Placeholder="เลือกสาขา"
+                                        Enabled="@(!IsReadOnly)">
+                            <DropDownListFieldSettings Text="BRANCH_NAME" Value="BRANCH_ID" />
+                        </SfDropDownList>
+                    </div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label">Username <span class="text-danger">*</span></label>
-                    <SfTextBox @bind-Value="Model.USERNAME" Readonly="@IsReadOnly" />
+                    <div class="pp-field @_errors.Css("USERNAME")">
+                        <label class="form-label">Username <span class="text-danger">*</span></label>
+                        <SfTextBox @bind-Value="Model.USERNAME" Readonly="@IsReadOnly" />
+                    </div>
+                    <FieldError Errors="_errors" Key="USERNAME" />
                 </div>
                 @if (CurrentMode != PageMode.View)
                 {
                     <div class="col-md-3">
-                        <label class="form-label">Password @(CurrentMode == PageMode.Create ? "*" : "(เว้นว่างหากไม่เปลี่ยน)")</label>
-                        <SfTextBox @bind-Value="Model.PASSWORD" Readonly="@IsReadOnly" Type="InputType.Password" />
+                        <div class="pp-field @_errors.Css("PASSWORD")">
+                            <label class="form-label">Password @(CurrentMode == PageMode.Create ? "*" : "(เว้นว่างหากไม่เปลี่ยน)")</label>
+                            <SfTextBox @bind-Value="Model.PASSWORD" Readonly="@IsReadOnly" Type="InputType.Password" />
+                        </div>
+                        <FieldError Errors="_errors" Key="PASSWORD" />
                     </div>
                 }
             </div>
             <div class="row g-3 mt-1">
                 <div class="col-md-12">
-                    <label class="form-label">Comment</label>
-                    <SfTextBox @bind-Value="Model.COMMENT" Readonly="@IsReadOnly" Multiline="true" />
+                    <div class="pp-field">
+                        <label class="form-label">Comment</label>
+                        <SfTextBox @bind-Value="Model.COMMENT" Readonly="@IsReadOnly" Multiline="true" />
+                    </div>
                 </div>
             </div>
         </InfoSection>
@@ -191,24 +208,37 @@
         IsLoading = false;
     }
 
-    private async Task _handleSave()
+    private readonly FormErrors _errors = new();
+
+    private async Task<bool> _handleSave()
     {
-        if (CurrentMode == PageMode.Create)
+        var isCreate = CurrentMode == PageMode.Create;
+
+        _errors.Clear();
+        _errors.Require("USERNAME", Model.USERNAME, "Username");
+        if (isCreate) _errors.Require("PASSWORD", Model.PASSWORD, "Password");
+        if (_errors.Any)
         {
-            var response = await UserService.CreateUser(Model);
-            if (response.IS_SUCCESS)
-            {
-                Navigation.NavigateTo("/user");
-            }
+            Toast.Error("ยังบันทึกไม่ได้", "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");
+            return false;
         }
-        else if (CurrentMode == PageMode.Edit && int.TryParse(Id, out var userId))
+
+        int.TryParse(Id, out var userId);
+        var response = isCreate
+            ? await UserService.CreateUser(Model)
+            : await UserService.UpdateUser(userId, Model);
+
+        if (response.IS_SUCCESS)
         {
-            var response = await UserService.UpdateUser(userId, Model);
-            if (response.IS_SUCCESS)
-            {
-                Navigation.NavigateTo("/user");
-            }
+            Toast.Success(isCreate ? "เพิ่มผู้ใช้งานแล้ว" : "บันทึกการแก้ไขแล้ว", Model.USERNAME);
+            Navigation.NavigateTo("/user");
+            return true;
         }
+
+        var message = await ApiError.DescribeAsync(response);
+        if (response.STATUS_CODE == System.Net.HttpStatusCode.Conflict) _errors.Set("USERNAME", message);
+        Toast.Error("บันทึกไม่สำเร็จ", message);
+        return false;
     }
 
     private void _handleEdit()

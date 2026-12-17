@@ -1,0 +1,31 @@
+@namespace PP_ERP.WEB.Components.Layout
+
+@* Summary tile for dashboards. Variant: navy | blue | teal | light *@
+@if (string.IsNullOrEmpty(Href))
+{
+    <div class="pp-stat pp-stat-@Variant">@_content</div>
+}
+else
+{
+    <a class="pp-stat pp-stat-@Variant" href="@Href">@_content</a>
+}
+
+@code
+{
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public string Value { get; set; } = "-";
+    [Parameter] public string Variant { get; set; } = "blue";
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public RenderFragment? Icon { get; set; }
+
+    private RenderFragment _content => @<text>
+        @if (Icon != null)
+        {
+            <div class="pp-stat-icon">@Icon</div>
+        }
+        <div class="pp-stat-body">
+            <div class="pp-stat-value">@Value</div>
+            <div class="pp-stat-label">@Label</div>
+        </div>
+    </text>;
+}

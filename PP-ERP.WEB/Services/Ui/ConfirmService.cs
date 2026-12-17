@@ -1,0 +1,46 @@
+namespace PP_ERP.WEB.Services.Ui
+{
+    public class ConfirmRequest
+    {
+        public string Title { get; init; } = string.Empty;
+        public string Message { get; init; } = string.Empty;
+        public string ConfirmText { get; init; } = "ยืนยัน";
+        public string CancelText { get; init; } = "ยกเลิก";
+        public bool Danger { get; init; }
+        /// <summary>Shows a trash icon instead of a warning icon.</summary>
+        public bool IsDelete { get; init; }
+        internal TaskCompletionSource<bool> Result { get; } = new();
+    }
+
+    /// <summary>Confirmation dialog (rendered by PpConfirm in MainLayout). <c>await ConfirmAsync(...)</c> returns true on confirm.</summary>
+    public class ConfirmService
+    {
+        public ConfirmRequest? Current { get; private set; }
+        public event Action? OnChange;
+
+        public Task<bool> ConfirmAsync(string title, string message, string confirmText = "ยืนยัน", bool danger = false, bool isDelete = false)
+        {
+            Current?.Result.TrySetResult(false);
+            Current = new ConfirmRequest { Title = title, Message = message, ConfirmText = confirmText, Danger = danger, IsDelete = isDelete };
+            OnChange?.Invoke();
+            return Current.Result.Task;
+        }
+
+        public Task<bool> ConfirmDeleteAsync(string? itemName = null) => ConfirmAsync(
+            "ลบข้อมูล",
+            string.IsNullOrWhiteSpace(itemName)
+                ? "ต้องการลบรายการนี้ใช่ไหม รายการที่ลบจะไม่แสดงในระบบอีก"
+                : $"ต้องการลบ \"{itemName}\" ใช่ไหม รายการที่ลบจะไม่แสดงในระบบอีก",
+            "ลบ",
+            danger: true,
+            isDelete: true);
+
+        public void Resolve(bool confirmed)
+        {
+            var current = Current;
+            Current = null;
+            OnChange?.Invoke();
+            current?.Result.TrySetResult(confirmed);
+        }
+    }
+}

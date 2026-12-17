@@ -10,35 +10,45 @@
 <PageTitle>เข้าสู่ระบบ - PP-ERP</PageTitle>
 
 <div class="login-wrapper">
-    <div class="login-card">
+    <div class="login-hero">
         <div class="login-brand">
-            <svg width="36" height="36" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect width="28" height="28" rx="8" fill="#009ef7" />
-                <path d="M8 9h5v5H8V9zm7 0h5v5h-5V9zm-7 7h5v5H8v-5zm7 2.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0z" fill="white" />
+            <svg width="40" height="40" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="28" height="28" rx="8" fill="#ffffff" />
+                <path d="M8 9h5v5H8V9zm7 0h5v5h-5V9zm-7 7h5v5H8v-5zm7 2.5a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0z" fill="#3e6ff4" />
             </svg>
-            <span>PP-ERP</span>
+            <span><strong>PP</strong> ERP</span>
         </div>
-        <h1 class="login-title">เข้าสู่ระบบ</h1>
+        <div class="login-hero-text">
+            <h2>Mini ERP สำหรับธุรกิจขนาดเล็ก</h2>
+            <p>จัดการซื้อ ขาย และสต็อกสินค้าได้ในที่เดียว</p>
+        </div>
+    </div>
 
-        <EditForm Model="_model" OnValidSubmit="_handleLogin" FormName="login">
-            <div class="mb-3">
-                <label class="form-label" for="username">Username</label>
-                <InputText id="username" class="form-control" @bind-Value="_model.USERNAME" autocomplete="username" />
-            </div>
-            <div class="mb-3">
-                <label class="form-label" for="password">Password</label>
-                <InputText id="password" type="password" class="form-control" @bind-Value="_model.PASSWORD" autocomplete="current-password" />
-            </div>
+    <div class="login-panel">
+        <div class="login-card">
+            <h1 class="login-title">เข้าสู่ระบบ</h1>
+            <p class="login-subtitle">กรอกชื่อผู้ใช้และรหัสผ่านเพื่อเริ่มใช้งาน</p>
 
-            @if (!string.IsNullOrEmpty(_error))
-            {
-                <div class="alert alert-danger py-2" role="alert">@_error</div>
-            }
+            <EditForm Model="_model" OnValidSubmit="_handleLogin" FormName="login">
+                <div class="mb-3">
+                    <label class="form-label" for="username">Username</label>
+                    <InputText id="username" class="form-control" @bind-Value="_model.USERNAME" autocomplete="username" />
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="password">Password</label>
+                    <InputText id="password" type="password" class="form-control" @bind-Value="_model.PASSWORD" autocomplete="current-password" />
+                </div>
 
-            <button type="submit" class="btn btn-primary w-100" disabled="@_isLoading">
-                @(_isLoading ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ")
-            </button>
-        </EditForm>
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <div class="alert alert-danger py-2" role="alert">@_error</div>
+                }
+
+                <button type="submit" class="btn btn-primary w-100 login-submit" disabled="@_isLoading">
+                    @(_isLoading ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ")
+                </button>
+            </EditForm>
+        </div>
     </div>
 </div>
 
@@ -46,37 +56,79 @@
     .login-wrapper {
         min-height: 100vh;
         display: flex;
-        align-items: center;
-        justify-content: center;
-        background-color: #f9fafb;
-        padding: 1rem;
+        background: var(--pp-bg);
     }
 
-    .login-card {
-        width: 100%;
-        max-width: 400px;
-        background: #ffffff;
-        border: 1px solid #eff2f5;
-        border-radius: 12px;
-        padding: 2rem;
-        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+    .login-hero {
+        flex: 0 0 42%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 48px;
+        color: #fff;
+        background:
+            radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.10) 0 120px, transparent 121px),
+            radial-gradient(circle at 15% 85%, rgba(255, 255, 255, 0.07) 0 160px, transparent 161px),
+            linear-gradient(160deg, #2fb8d0 0%, var(--pp-primary) 45%, var(--pp-navy) 100%);
     }
 
     .login-brand {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 12px;
+        font-size: 1.5rem;
+        color: #fff;
+    }
+
+    .login-brand strong { font-weight: 800; }
+
+    .login-hero-text h2 {
+        color: #fff;
+        font-size: 2rem;
         font-weight: 700;
-        font-size: 1.25rem;
-        color: #181c32;
-        margin-bottom: 1.5rem;
+        line-height: 1.3;
+        margin-bottom: 12px;
+    }
+
+    .login-hero-text p {
+        font-size: 1rem;
+        opacity: 0.85;
+        margin: 0;
+    }
+
+    .login-panel {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 400px;
+        background: var(--pp-surface);
+        border: 1px solid var(--pp-border);
+        border-radius: var(--pp-radius);
+        padding: 36px 32px;
+        box-shadow: var(--pp-shadow-lg);
     }
 
     .login-title {
-        font-size: 1.25rem;
-        font-weight: 600;
-        margin-bottom: 1.25rem;
-        color: #181c32;
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+
+    .login-subtitle {
+        color: var(--pp-muted);
+        margin-bottom: 24px;
+    }
+
+    .login-submit { height: 42px; font-size: 0.95rem; }
+
+    @@media (max-width: 767.98px) {
+        .login-hero { display: none; }
     }
 </style>
 

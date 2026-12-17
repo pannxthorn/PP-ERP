@@ -1,8 +1,13 @@
 @namespace PP_ERP.WEB.Components.Layout
 @using PP_ERP.DTO.Enums
+@using PP_ERP.WEB.Services.Ui
+@using Microsoft.AspNetCore.Components.Routing
+@inject ConfirmService Confirm
+
+<NavigationLock OnBeforeInternalNavigation="_onBeforeNavigation" ConfirmExternalNavigation="@_isDirty()" />
 
 <!-- Header -->
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="pp-page-header">
     <div class="d-flex align-items-center gap-3">
         <button class="info-back-btn" @onclick="OnBackClicked">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
@@ -12,14 +17,14 @@
             </svg>
         </button>
         <div>
-            <h5 class="mb-0 fw-semibold" style="color: #1a1a2e;">@Title</h5>
+            <h1 class="pp-page-title">@Title</h1>
             @if (!string.IsNullOrEmpty(Breadcrumb))
             {
-                <small style="color: #a0a0b0; font-size: 0.78rem;">@Breadcrumb</small>
+                <div class="pp-breadcrumb">@Breadcrumb</div>
             }
         </div>
     </div>
-    <div class="d-flex gap-2">
+    <div class="pp-page-actions">
         @if (ToolbarContent != null)
         {
             @ToolbarContent
@@ -30,7 +35,7 @@
             {
                 <button class="info-btn info-btn-edit" @onclick="OnEditClicked">
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" >
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                     </svg>
@@ -41,15 +46,15 @@
             {
                 <button class="info-btn info-btn-save" @onclick="OnSaveClicked">
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
+                         stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" >
                         <polyline points="20 6 9 17 4 12"></polyline>
                     </svg>
-                    Save
+                    Confirm
                 </button>
             }
             <button class="info-btn info-btn-close" @onclick="OnBackClicked">
                 <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
-                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1">
+                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" >
                     <line x1="18" y1="6" x2="6" y2="18"></line>
                     <line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>
@@ -59,23 +64,22 @@
     </div>
 </div>
 
-<!-- Status Bar -->
+<!-- Status Bar (teal strip) -->
 <div class="info-status-bar mb-4">
-    <div class="d-flex align-items-center gap-2">
-        <span style="font-weight: 500; color: #1a1a2e;">Info</span>
-        <span style="color: #d0d0d8;">|</span>
-        <span style="color: #a0a0b0;">Status</span>
+    <div class="info-status-left">
+        <span class="info-status-title">@(InfoLabel ?? "Info")</span>
+        @if (!string.IsNullOrEmpty(InfoValue))
+        {
+            <span class="info-status-value">@InfoValue</span>
+        }
+        <span class="info-status-sep"></span>
+        <span class="info-status-label">Status</span>
         @if (StatusContent != null)
         {
             @StatusContent
         }
-        else
-        {
-            <span class="info-mode-badge info-mode-@Mode.ToString().ToLower()">
-                @Mode.ToString()
-            </span>
-        }
     </div>
+    <span class="info-mode-badge info-mode-@Mode.ToString().ToLower()">@_modeText</span>
 </div>
 
 <!-- Tab Navigation -->
@@ -89,18 +93,23 @@
 <!-- Body -->
 @if (IsLoading)
 {
-    <div class="d-flex justify-content-center align-items-center py-5">
-        <div class="spinner-border" style="color: #6c63ff;" role="status">
-            <span class="visually-hidden">Loading...</span>
+    <div class="info-section pp-skeleton-form" aria-busy="true" aria-label="กำลังโหลดข้อมูล">
+        <div class="row g-3">
+            @for (var i = 0; i < 8; i++)
+            {
+                <div class="col-md-3"><div class="pp-skeleton pp-skeleton-field"></div></div>
+            }
         </div>
     </div>
 }
 else
 {
-    @if (ChildContent != null)
-    {
-        @ChildContent
-    }
+    <div class="info-body info-body-@Mode.ToString().ToLower()">
+        @if (ChildContent != null)
+        {
+            @ChildContent
+        }
+    </div>
 }
 
 @code
@@ -108,19 +117,89 @@ else
     [Parameter] public string Title { get; set; } = "Info";
     [Parameter] public string? Breadcrumb { get; set; }
     [Parameter] public PageMode Mode { get; set; } = PageMode.Create;
+    /// <summary>Label/value shown at the start of the teal strip, e.g. "Code#" / "C001".</summary>
+    [Parameter] public string? InfoLabel { get; set; }
+    [Parameter] public string? InfoValue { get; set; }
     [Parameter] public bool IsLoading { get; set; } = false;
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
     [Parameter] public RenderFragment? TabContent { get; set; }
     [Parameter] public RenderFragment? StatusContent { get; set; }
     [Parameter] public EventCallback OnSave { get; set; }
+    /// <summary>Preferred over OnSave: return true when saved, so the unsaved-changes guard lets the page navigate away.</summary>
+    [Parameter] public Func<Task<bool>>? OnSaveAsync { get; set; }
     [Parameter] public EventCallback OnEdit { get; set; }
     [Parameter] public EventCallback OnDelete { get; set; }
     [Parameter] public EventCallback OnBack { get; set; }
+    /// <summary>The form model. When set, leaving Create/Edit with unsaved changes asks for confirmation.</summary>
+    [Parameter] public object? TrackModel { get; set; }
 
     public bool IsReadOnly => Mode == PageMode.View;
 
-    private async Task OnSaveClicked() => await OnSave.InvokeAsync();
+    private string _modeText => Mode switch
+    {
+        PageMode.Create => "New",
+        PageMode.Edit => "Editing",
+        _ => "View"
+    };
+
+    // ----- Unsaved-changes guard -----
+    private string? _snapshot;
+    private object? _snapshotOf;
+    private bool _leaving;
+
+    private bool _editable => Mode == PageMode.Create || Mode == PageMode.Edit;
+
+    protected override void OnParametersSet()
+    {
+        if (!_editable || TrackModel == null)
+        {
+            _snapshot = null;
+            _snapshotOf = null;
+            return;
+        }
+
+        // Re-baseline when the page loads/replaces its model or switches View -> Edit
+        if (!IsLoading && (_snapshot == null || !ReferenceEquals(_snapshotOf, TrackModel)))
+        {
+            _snapshot = _serialize(TrackModel);
+            _snapshotOf = TrackModel;
+        }
+    }
+
+    private bool _isDirty() =>
+        !_leaving && _editable && TrackModel != null && _snapshot != null && _serialize(TrackModel) != _snapshot;
+
+    private static string _serialize(object model) => Newtonsoft.Json.JsonConvert.SerializeObject(model);
+
+    private async Task _onBeforeNavigation(LocationChangingContext context)
+    {
+        if (!_isDirty()) return;
+
+        var leave = await Confirm.ConfirmAsync(
+            "ยังไม่ได้บันทึก",
+            "มีข้อมูลที่แก้ไขแต่ยังไม่ได้บันทึก ต้องการออกจากหน้านี้และทิ้งการแก้ไขใช่ไหม",
+            "ออกโดยไม่บันทึก",
+            danger: true);
+
+        if (!leave) context.PreventNavigation();
+    }
+
+    private async Task OnSaveClicked()
+    {
+        if (OnSaveAsync != null)
+        {
+            // On success the page navigates away (asynchronously), so keep the guard off;
+            // on failure the user stays and the guard comes back.
+            _leaving = true;
+            var saved = false;
+            try { saved = await OnSaveAsync(); }
+            finally { if (!saved) _leaving = false; }
+            return;
+        }
+
+        await OnSave.InvokeAsync();
+    }
     private async Task OnEditClicked() => await OnEdit.InvokeAsync();
     private async Task OnDeleteClicked() => await OnDelete.InvokeAsync();
     private async Task OnBackClicked() => await OnBack.InvokeAsync();

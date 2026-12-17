@@ -1,41 +1,31 @@
 @page "/user"
 @using PP_ERP.DTO.User
 @using PP_ERP.WEB.Services.User
+@using PP_ERP.WEB.Services.Ui
 @inject UserService UserService
-@inject NavigationManager Navigation
+@inject ToastService Toast
 
 <ListPage TValue="RESULT_USER_DTO"
           DataSource="@UserDS"
           Title="User"
           CreateUrl="/user/create"
-          IsLoading="@IsLoading">
-    <GridColumns>
-        <GridColumn HeaderText="Actions" Width="180" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+          IsLoading="@IsLoading"
+          ViewUrl="@(x => $"/user/{x.USER_ID}")"
+          EditUrl="@(x => $"/user/{x.USER_ID}/edit")"
+          ItemName="@(x => x.USERNAME)"
+          OnDelete="@((RESULT_USER_DTO x) => _handleDelete(x))">
+    <Columns>
+        <GridColumn Field="@nameof(RESULT_USER_DTO.USERNAME)" HeaderText="Username" Width="200">
             <Template>
                 @{
                     var item = (context as RESULT_USER_DTO);
                     if (item != null)
                     {
-                        <div class="d-flex justify-content-center gap-1">
-                            <button class="btn btn-sm btn-outline-primary" @onclick="() => _goToView(item.USER_ID)">
-                                View
-                            </button>
-                            <button class="btn btn-sm btn-outline-warning" @onclick="() => _goToEdit(item.USER_ID)">
-                                Edit
-                            </button>
-                            <button class="btn btn-sm btn-outline-danger" @onclick="() => _handleDelete(item.USER_ID)">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <polyline points="3 6 5 6 21 6"></polyline>
-                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                </svg>
-                            </button>
-                        </div>
+                        <a class="pp-link" href="/user/@item.USER_ID">@item.USERNAME</a>
                     }
                 }
             </Template>
         </GridColumn>
-        <GridColumn Field="@nameof(RESULT_USER_DTO.USERNAME)" HeaderText="Username" Width="200"></GridColumn>
         <GridColumn Field="@nameof(RESULT_USER_DTO.COMPANY_NAME)" HeaderText="Company" Width="200"></GridColumn>
         <GridColumn Field="@nameof(RESULT_USER_DTO.BRANCH_NAME)" HeaderText="Branch" Width="200"></GridColumn>
         <GridColumn HeaderText="Active" Width="100" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
@@ -49,7 +39,7 @@
                 }
             </Template>
         </GridColumn>
-    </GridColumns>
+    </Columns>
 </ListPage>
 
 @code
@@ -70,15 +60,16 @@
         IsLoading = false;
     }
 
-    private void _goToView(int id) => Navigation.NavigateTo($"/user/{id}");
-    private void _goToEdit(int id) => Navigation.NavigateTo($"/user/{id}/edit");
-
-    private async Task _handleDelete(int id)
+    private async Task _handleDelete(RESULT_USER_DTO item)
     {
-        var response = await UserService.DeleteUser(id);
+        var response = await UserService.DeleteUser(item.USER_ID);
         if (response.IS_SUCCESS)
         {
-            UserDS = UserDS.Where(x => x.USER_ID != id).ToList();
+            UserDS = UserDS.Where(x => x.USER_ID != item.USER_ID).ToList();
+            Toast.Success("ลบแล้ว", item.USERNAME);
+            return;
         }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
     }
 }

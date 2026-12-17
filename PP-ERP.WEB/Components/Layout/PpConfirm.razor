@@ -1,0 +1,58 @@
+@namespace PP_ERP.WEB.Components.Layout
+@using PP_ERP.WEB.Services.Ui
+@implements IDisposable
+@inject ConfirmService Confirm
+
+@if (Confirm.Current is { } req)
+{
+    <div class="pp-dialog-backdrop" @onclick="() => Confirm.Resolve(false)"></div>
+    <div class="pp-dialog" role="alertdialog" aria-modal="true" aria-labelledby="pp-dialog-title" @onkeydown="_onKey">
+        <div class="pp-dialog-icon @(req.Danger ? "danger" : "")" aria-hidden="true">
+            @if (req.IsDelete)
+            {
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6M14 11v6" /><path d="M9 6V4h6v2" /></svg>
+            }
+            else
+            {
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+            }
+        </div>
+        <h2 id="pp-dialog-title" class="pp-dialog-title">@req.Title</h2>
+        <p class="pp-dialog-text">@req.Message</p>
+        <div class="pp-dialog-actions">
+            <button type="button" class="btn btn-light" @onclick="() => Confirm.Resolve(false)" @ref="_cancelBtn">@req.CancelText</button>
+            <button type="button" class="btn @(req.Danger ? "btn-danger" : "btn-dark")" @onclick="() => Confirm.Resolve(true)">@req.ConfirmText</button>
+        </div>
+    </div>
+}
+
+@code
+{
+    private ElementReference _cancelBtn;
+    private bool _focusPending;
+
+    protected override void OnInitialized() => Confirm.OnChange += _refresh;
+
+    private void _refresh()
+    {
+        _focusPending = Confirm.Current != null;
+        InvokeAsync(StateHasChanged);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Focus the safe choice so Enter never deletes by accident
+        if (_focusPending && Confirm.Current != null)
+        {
+            _focusPending = false;
+            try { await _cancelBtn.FocusAsync(); } catch { }
+        }
+    }
+
+    private void _onKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") Confirm.Resolve(false);
+    }
+
+    public void Dispose() => Confirm.OnChange -= _refresh;
+}
