@@ -1066,6 +1066,23 @@ a.pp-stat-light:hover { color: var(--pp-text-strong); }
 .pp-ctx-item-code {
     min-width: 52px;
     font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--pp-navy);
+}
+
+.pp-ctx-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-ctx-check { display: inline-flex; color: var(--pp-primary); }
+.pp-ctx-sep { height: 1px; margin: 6px 4px; background: var(--pp-border); }
+.pp-ctx-empty { padding: 12px 10px; font-size: 0.85rem; color: var(--pp-muted); }
+
+/* Mobile: show only the icon + branch code to save space */
+@media (max-width: 575.98px) {
+    .pp-ctx-text { display: none; }
+    .pp-ctx-code { display: inline; }
+    .pp-ctx-btn { padding-right: 8px; gap: 6px; }
+}
+
+/* =====================================================================
    Auto document number: Code field filled by the system (CodeField.razor)
    and the settings page (DocumentRunning)
    ===================================================================== */
@@ -1095,17 +1112,6 @@ a.pp-stat-light:hover { color: var(--pp-text-strong); }
     color: var(--pp-navy);
 }
 
-.pp-ctx-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pp-ctx-check { display: inline-flex; color: var(--pp-primary); }
-.pp-ctx-sep { height: 1px; margin: 6px 4px; background: var(--pp-border); }
-.pp-ctx-empty { padding: 12px 10px; font-size: 0.85rem; color: var(--pp-muted); }
-
-/* Mobile: show only the icon + branch code to save space */
-@media (max-width: 575.98px) {
-    .pp-ctx-text { display: none; }
-    .pp-ctx-code { display: inline; }
-    .pp-ctx-btn { padding-right: 8px; gap: 6px; }
-}
 .pp-sample-box {
     padding: 14px 16px;
     border: 1px dashed var(--pp-border-strong);

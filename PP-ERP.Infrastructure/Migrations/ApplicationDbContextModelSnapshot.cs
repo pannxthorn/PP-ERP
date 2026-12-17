@@ -300,6 +300,9 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.Property<DateTime>("CREATED_DATE")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("DOCUMENT_RUNNING_SETTING_ID")
+                        .HasColumnType("int");
+
                     b.Property<string>("DOCUMENT_TYPE")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -351,7 +354,9 @@ namespace PP_ERP.Infrastructure.Migrations
 
                     b.HasIndex("BRANCH_ID");
 
-                    b.HasIndex("COMPANY_ID", "BRANCH_ID", "DOCUMENT_TYPE", "PERIOD")
+                    b.HasIndex("DOCUMENT_RUNNING_SETTING_ID");
+
+                    b.HasIndex("COMPANY_ID", "BRANCH_ID", "DOCUMENT_TYPE", "PERIOD", "DOCUMENT_RUNNING_SETTING_ID")
                         .IsUnique();
 
                     b.ToTable("DOCUMENT_RUNNING", (string)null);
@@ -387,9 +392,6 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.Property<bool>("IS_ACTIVE")
                         .HasColumnType("bit");
 
-                    b.Property<bool>("IS_AUTO")
-                        .HasColumnType("bit");
-
                     b.Property<bool>("IS_DELETE")
                         .HasColumnType("bit");
 
@@ -416,10 +418,12 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.Property<int>("RUNNING_LENGTH")
                         .HasColumnType("int");
 
+                    b.Property<int>("SORT_ORDER")
+                        .HasColumnType("int");
+
                     b.HasKey("DOCUMENT_RUNNING_SETTING_ID");
 
                     b.HasIndex("DOCUMENT_TYPE")
-                        .IsUnique()
                         .HasFilter("[IS_DELETE] = 0");
 
                     b.ToTable("DOCUMENT_RUNNING_SETTING", (string)null);
@@ -1274,6 +1278,11 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.HasOne("PP_ERP.Domain.Entities.COMPANY", "COMPANY")
                         .WithMany()
                         .HasForeignKey("COMPANY_ID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PP_ERP.Domain.Entities.DOCUMENT_RUNNING_SETTING", null)
+                        .WithMany()
+                        .HasForeignKey("DOCUMENT_RUNNING_SETTING_ID")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("BRANCH");
