@@ -1,3 +1,4 @@
+using PP_ERP.Application.Common;
 using MediatR;
 using PP_ERP.Application.Interfaces;
 using PP_ERP.Application.UnitOfWork;
@@ -9,11 +10,13 @@ namespace PP_ERP.Application.Organization.Product
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUserService _currentUser;
+        private readonly IDocumentNumberService _documentNumber;
 
-        public CommandUpdateProductHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+        public CommandUpdateProductHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IDocumentNumberService documentNumber)
         {
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
+            _documentNumber = documentNumber;
         }
 
         public async Task<RESULT_PRODUCT_DTO?> Handle(CommandUpdateProduct request, CancellationToken cancellationToken)
@@ -24,6 +27,10 @@ namespace PP_ERP.Application.Organization.Product
             if (entity == null) return null;
 
             var data = request.Data;
+            // ตั้งให้ออกรหัสอัตโนมัติ: รหัสแก้ไม่ได้ ใช้รหัสเดิมเสมอ
+            if (await _documentNumber.IsAutoAsync(DocumentTypes.Product, _currentUser.BRANCH_ID))
+                data.PRODUCT_CODE = entity.PRODUCT_CODE;
+
             await ProductHelper.ValidateAsync(_unitOfWork, data, request.PRODUCT_ID);
 
             ProductHelper.Apply(entity, data);

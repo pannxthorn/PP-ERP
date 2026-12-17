@@ -1,21 +1,24 @@
-using System.Globalization;
+using System.Data;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using PP_ERP.Application.Common;
 using PP_ERP.Application.Interfaces;
-using PP_ERP.Domain.Entities;
+using PP_ERP.DTO.DocumentRunning;
 
 namespace PP_ERP.Infrastructure.Services
 {
     /// <summary>
     /// ออกเลขที่เอกสารจาก DOCUMENT_RUNNING โดยล็อกแถวด้วย UPDLOCK + HOLDLOCK ภายใน transaction
     /// เพื่อไม่ให้สอง request ได้เลขซ้ำกัน (รวมถึงกรณีที่ยังไม่มีแถวของงวดนั้น)
+    /// <para>
+    /// รูปแบบเลขมาจาก DOCUMENT_RUNNING_SETTING: 1 ประเภทมีได้หลายรูปแบบ แต่ละรูปแบบเลือกสาขา
+    /// สาขาใช้รูปแบบที่เลือกสาขานั้นไว้ ถ้าไม่มีใช้รูปแบบ "สาขาอื่นทั้งหมด" ถ้าไม่มีอีก = ไม่ใช้เลขอัตโนมัติ
+    /// </para>
     /// </summary>
     public class DocumentNumberService : IDocumentNumberService
     {
-        public const string DefaultFormat = "{PREFIX}{YY}{MM}-{RUNNING}";
+        public const string DefaultFormat = DocumentRunningCatalog.DefaultDocumentFormat;
         public const int DefaultRunningLength = 4;
         public const string DefaultResetType = DocumentRunningResetTypes.Monthly;
-        private const string RunningToken = "{RUNNING}";
 
         private readonly ApplicationDbContext _context;
 
@@ -24,15 +27,24 @@ namespace PP_ERP.Infrastructure.Services
             _context = context;
         }
 
-        public async Task<string> GenerateAsync(int companyId, int branchId, string documentType, DateTime documentDate, int userId,
-                                                CancellationToken cancellationToken = default)
-        {
-            if (string.IsNullOrWhiteSpace(documentType))
-            {
-                throw new ArgumentException("Document type is required.", nameof(documentType));
-            }
+        public Task<string> GenerateAsync(int companyId, int branchId, string documentType, DateTime documentDate, int userId,
+                                          CancellationToken cancellationToken = default)
+            => GenerateCoreAsync(companyId, branchId, documentType, documentDate, userId, cancellationToken);
 
-            documentType = documentType.Trim().ToUpperInvariant();
+        public Task<string> GenerateAsync(string documentType, int? branchId, DateTime documentDate, int userId,
+                                          CancellationToken cancellationToken = default)
+            => GenerateCoreAsync(null, branchId, documentType, documentDate, userId, cancellationToken);
+
+        public async Task<bool> IsAutoAsync(string documentType, int? branchId, CancellationToken cancellationToken = default)
+        {
+            var rule = await ResolveRuleAsync(Normalize(documentType), branchId, cancellationToken);
+            return rule.IsAuto;
+        }
+
+        private async Task<string> GenerateCoreAsync(int? companyId, int? branchId, string documentType, DateTime documentDate, int userId,
+                                                     CancellationToken cancellationToken)
+        {
+            documentType = Normalize(documentType);
 
             // ใช้ transaction ของผู้เรียกถ้ามี เพื่อให้เลขถูกจองพร้อมกับการบันทึกเอกสาร
             if (_context.Database.CurrentTransaction != null)
@@ -46,32 +58,96 @@ namespace PP_ERP.Infrastructure.Services
             return documentNo;
         }
 
-        private async Task<string> NextNumberAsync(int companyId, int branchId, string documentType, DateTime documentDate, int userId,
+        private static string Normalize(string documentType)
+        {
+            if (string.IsNullOrWhiteSpace(documentType))
+            {
+                throw new ArgumentException("Document type is required.", nameof(documentType));
+            }
+
+            return documentType.Trim().ToUpperInvariant();
+        }
+
+        /// <param name="RuleId">DOCUMENT_RUNNING_SETTING_ID หรือ null เมื่อใช้ค่า default ที่ยังไม่ได้บันทึก</param>
+        private sealed record Rule(bool IsAuto, int? RuleId, string? Prefix, string Format, int RunningLength, string ResetType);
+
+        /// <summary>รูปแบบที่ใช้กับสาขานี้ (หรือค่า default ของประเภทถ้ายังไม่ได้ตั้งค่า)</summary>
+        private async Task<Rule> ResolveRuleAsync(string documentType, int? branchId, CancellationToken cancellationToken)
+        {
+            var rules = await _context.DOCUMENT_RUNNING_SETTING
+                .AsNoTracking()
+                .Where(x => x.DOCUMENT_TYPE == documentType && !x.IS_DELETE)
+                .Select(x => new
+                {
+                    x.DOCUMENT_RUNNING_SETTING_ID,
+                    x.IS_ACTIVE,
+                    x.ALL_BRANCHES,
+                    x.SORT_ORDER,
+                    x.PREFIX,
+                    x.FORMAT,
+                    x.RUNNING_LENGTH,
+                    x.RESET_TYPE,
+                    HasBranch = branchId != null && x.BRANCHES.Any(b => b.BRANCH_ID == branchId && b.IS_ACTIVE && !b.IS_DELETE)
+                })
+                .ToListAsync(cancellationToken);
+
+            if (rules.Count == 0)
+            {
+                var type = DocumentRunningCatalog.Find(documentType);
+                return type != null
+                    ? new Rule(type.DEFAULT_IS_AUTO, null, type.DEFAULT_PREFIX, type.DEFAULT_FORMAT, type.DEFAULT_RUNNING_LENGTH, type.DEFAULT_RESET_TYPE)
+                    : new Rule(true, null, documentType, DefaultFormat, DefaultRunningLength, DefaultResetType);
+            }
+
+            // รูปแบบที่เลือกสาขานี้ไว้ก่อน แล้วค่อย "สาขาอื่นทั้งหมด"
+            var match = rules
+                .Where(x => x.IS_ACTIVE && (x.HasBranch || x.ALL_BRANCHES))
+                .OrderBy(x => x.ALL_BRANCHES).ThenBy(x => x.SORT_ORDER)
+                .FirstOrDefault();
+            if (match != null)
+                return new Rule(true, match.DOCUMENT_RUNNING_SETTING_ID, match.PREFIX, match.FORMAT, match.RUNNING_LENGTH, match.RESET_TYPE);
+
+            // สาขานี้พิมพ์เอง ถ้ายังถูกเรียกให้ออกเลข ใช้รูปแบบแรกที่ตั้งไว้
+            var first = rules.OrderBy(x => x.ALL_BRANCHES).ThenBy(x => x.SORT_ORDER).First();
+            return new Rule(false, first.DOCUMENT_RUNNING_SETTING_ID, first.PREFIX, first.FORMAT, first.RUNNING_LENGTH, first.RESET_TYPE);
+        }
+
+        private async Task<string> NextNumberAsync(int? companyId, int? branchId, string documentType, DateTime documentDate, int userId,
                                                    CancellationToken cancellationToken)
         {
-            // ค่าตั้งต้นของงวดใหม่ = งวดล่าสุดของ (บริษัท, สาขา, ประเภทเอกสาร) หรือค่า default
-            var template = await _context.DOCUMENT_RUNNING
-                .AsNoTracking()
-                .Where(x => x.COMPANY_ID == companyId && x.BRANCH_ID == branchId && x.DOCUMENT_TYPE == documentType && !x.IS_DELETE)
-                .OrderByDescending(x => x.DOCUMENT_RUNNING_ID)
-                .Select(x => new { x.RESET_TYPE, x.PREFIX, x.FORMAT, x.RUNNING_LENGTH })
-                .FirstOrDefaultAsync(cancellationToken);
+            var rule = await ResolveRuleAsync(documentType, branchId, cancellationToken);
+            var period = DocumentNumberFormatter.GetPeriod(rule.ResetType, documentDate);
 
-            var resetType = template?.RESET_TYPE ?? DefaultResetType;
-            var period = GetPeriod(resetType, documentDate);
+            // เอกสารแยกตัวนับตามบริษัท/สาขาอยู่แล้ว ส่วนรหัส master data (ไม่มีบริษัท) แยกตัวนับตามรูปแบบ
+            int? counterRuleId = companyId.HasValue ? null : rule.RuleId;
 
             // UPDLOCK + HOLDLOCK: ล็อกแถว (หรือช่วง key ถ้ายังไม่มีแถว) จนจบ transaction
-            var running = await _context.DOCUMENT_RUNNING
-                .FromSql($@"SELECT * FROM DOCUMENT_RUNNING WITH (UPDLOCK, HOLDLOCK, ROWLOCK)
-                            WHERE COMPANY_ID = {companyId} AND BRANCH_ID = {branchId}
-                              AND DOCUMENT_TYPE = {documentType} AND PERIOD = {period}")
-                .AsNoTracking()
-                .FirstOrDefaultAsync(cancellationToken);
+            IQueryable<Domain.Entities.DOCUMENT_RUNNING> query;
+            if (companyId.HasValue)
+            {
+                query = _context.DOCUMENT_RUNNING.FromSql($@"SELECT * FROM DOCUMENT_RUNNING WITH (UPDLOCK, HOLDLOCK, ROWLOCK)
+                            WHERE COMPANY_ID = {companyId.Value} AND BRANCH_ID = {branchId!.Value}
+                              AND DOCUMENT_TYPE = {documentType} AND PERIOD = {period}
+                              AND DOCUMENT_RUNNING_SETTING_ID IS NULL");
+            }
+            else if (counterRuleId.HasValue)
+            {
+                query = _context.DOCUMENT_RUNNING.FromSql($@"SELECT * FROM DOCUMENT_RUNNING WITH (UPDLOCK, HOLDLOCK, ROWLOCK)
+                            WHERE COMPANY_ID IS NULL AND BRANCH_ID IS NULL
+                              AND DOCUMENT_TYPE = {documentType} AND PERIOD = {period}
+                              AND DOCUMENT_RUNNING_SETTING_ID = {counterRuleId.Value}");
+            }
+            else
+            {
+                query = _context.DOCUMENT_RUNNING.FromSql($@"SELECT * FROM DOCUMENT_RUNNING WITH (UPDLOCK, HOLDLOCK, ROWLOCK)
+                            WHERE COMPANY_ID IS NULL AND BRANCH_ID IS NULL
+                              AND DOCUMENT_TYPE = {documentType} AND PERIOD = {period}
+                              AND DOCUMENT_RUNNING_SETTING_ID IS NULL");
+            }
+
+            var running = await query.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
 
             var now = DateTime.Now;
-            string? prefix;
-            string format;
-            int runningLength;
             int runningNo;
 
             if (running != null)
@@ -82,84 +158,54 @@ namespace PP_ERP.Infrastructure.Services
                         $"Document running for {documentType} period {period} is inactive.");
                 }
 
-                prefix = running.PREFIX;
-                format = running.FORMAT;
-                runningLength = running.RUNNING_LENGTH;
                 runningNo = running.LAST_RUNNING_NO + 1;
 
                 await _context.DOCUMENT_RUNNING
                     .Where(x => x.DOCUMENT_RUNNING_ID == running.DOCUMENT_RUNNING_ID)
                     .ExecuteUpdateAsync(s => s
                         .SetProperty(x => x.LAST_RUNNING_NO, runningNo)
+                        .SetProperty(x => x.PREFIX, rule.Prefix)
+                        .SetProperty(x => x.FORMAT, rule.Format)
+                        .SetProperty(x => x.RUNNING_LENGTH, rule.RunningLength)
                         .SetProperty(x => x.LAST_UPDATE_ID, userId)
                         .SetProperty(x => x.LAST_UPDATE_DATE, now), cancellationToken);
             }
             else
             {
-                prefix = template != null ? template.PREFIX : documentType;
-                format = template?.FORMAT ?? DefaultFormat;
-                runningLength = template?.RUNNING_LENGTH ?? DefaultRunningLength;
                 runningNo = 1;
+
+                var companyParam = new SqlParameter("@companyId", SqlDbType.Int) { Value = (object?)companyId ?? DBNull.Value };
+                var branchParam = new SqlParameter("@branchId", SqlDbType.Int) { Value = companyId.HasValue ? branchId!.Value : DBNull.Value };
+                var ruleParam = new SqlParameter("@ruleId", SqlDbType.Int) { Value = (object?)counterRuleId ?? DBNull.Value };
 
                 // ใช้ SQL ตรง ๆ แทน Add + SaveChanges เพื่อไม่ flush entity อื่นที่ผู้เรียก track ไว้
                 await _context.Database.ExecuteSqlAsync($@"
                     INSERT INTO DOCUMENT_RUNNING
-                        (COMPANY_ID, BRANCH_ID, DOCUMENT_TYPE, PERIOD, RESET_TYPE, PREFIX, FORMAT, RUNNING_LENGTH, LAST_RUNNING_NO,
-                         IS_ACTIVE, IS_DELETE, CREATED_BY_ID, CREATED_DATE, LAST_UPDATE_ID, LAST_UPDATE_DATE)
+                        (COMPANY_ID, BRANCH_ID, DOCUMENT_RUNNING_SETTING_ID, DOCUMENT_TYPE, PERIOD, RESET_TYPE, PREFIX, FORMAT, RUNNING_LENGTH,
+                         LAST_RUNNING_NO, IS_ACTIVE, IS_DELETE, CREATED_BY_ID, CREATED_DATE, LAST_UPDATE_ID, LAST_UPDATE_DATE)
                     VALUES
-                        ({companyId}, {branchId}, {documentType}, {period}, {resetType}, {prefix}, {format}, {runningLength}, {runningNo},
-                         1, 0, {userId}, {now}, {userId}, {now})", cancellationToken);
+                        ({companyParam}, {branchParam}, {ruleParam}, {documentType}, {period}, {rule.ResetType}, {rule.Prefix}, {rule.Format},
+                         {rule.RunningLength}, {runningNo}, 1, 0, {userId}, {now}, {userId}, {now})", cancellationToken);
             }
 
             string? branchCode = null;
-            if (format.Contains("{BRANCH}", StringComparison.Ordinal))
+            if (branchId.HasValue && rule.Format.Contains("{BRANCH}", StringComparison.Ordinal))
             {
                 branchCode = await _context.BRANCH
                     .AsNoTracking()
-                    .Where(x => x.BRANCH_ID == branchId)
+                    .Where(x => x.BRANCH_ID == branchId.Value)
                     .Select(x => x.BRANCH_CODE)
                     .FirstOrDefaultAsync(cancellationToken);
             }
 
-            return FormatNumber(format, prefix, documentDate, runningNo, runningLength, branchCode);
+            return DocumentNumberFormatter.Format(rule.Format, rule.Prefix, documentDate, runningNo, rule.RunningLength, branchCode);
         }
 
         public static string GetPeriod(string resetType, DateTime documentDate)
-        {
-            return resetType switch
-            {
-                DocumentRunningResetTypes.Monthly => documentDate.ToString("yyyyMM", CultureInfo.InvariantCulture),
-                DocumentRunningResetTypes.Yearly => documentDate.ToString("yyyy", CultureInfo.InvariantCulture),
-                DocumentRunningResetTypes.Never => "ALL",
-                _ => throw new InvalidOperationException($"Unknown document running reset type '{resetType}'.")
-            };
-        }
+            => DocumentNumberFormatter.GetPeriod(resetType, documentDate);
 
-        /// <summary>
-        /// Tokens: {PREFIX} {BRANCH} {YYYY} {YY} {MM} {DD} {RUNNING}
-        /// และปี พ.ศ. {BYYYY} {BYY}
-        /// </summary>
         public static string FormatNumber(string format, string? prefix, DateTime documentDate, int runningNo, int runningLength,
                                           string? branchCode = null)
-        {
-            if (!format.Contains(RunningToken, StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException($"Document running format '{format}' must contain {RunningToken}.");
-            }
-
-            var inv = CultureInfo.InvariantCulture;
-            var buddhistYear = documentDate.Year + 543;
-
-            return format
-                .Replace("{PREFIX}", prefix ?? string.Empty, StringComparison.Ordinal)
-                .Replace("{BRANCH}", branchCode ?? string.Empty, StringComparison.Ordinal)
-                .Replace("{BYYYY}", buddhistYear.ToString("0000", inv), StringComparison.Ordinal)
-                .Replace("{BYY}", (buddhistYear % 100).ToString("00", inv), StringComparison.Ordinal)
-                .Replace("{YYYY}", documentDate.ToString("yyyy", inv), StringComparison.Ordinal)
-                .Replace("{YY}", documentDate.ToString("yy", inv), StringComparison.Ordinal)
-                .Replace("{MM}", documentDate.ToString("MM", inv), StringComparison.Ordinal)
-                .Replace("{DD}", documentDate.ToString("dd", inv), StringComparison.Ordinal)
-                .Replace(RunningToken, runningNo.ToString(inv).PadLeft(Math.Max(runningLength, 1), '0'), StringComparison.Ordinal);
-        }
+            => DocumentNumberFormatter.Format(format, prefix, documentDate, runningNo, runningLength, branchCode);
     }
 }

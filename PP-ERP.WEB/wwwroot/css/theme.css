@@ -1081,3 +1081,77 @@ a.pp-stat-light:hover { color: var(--pp-text-strong); }
     .pp-ctx-code { display: inline; }
     .pp-ctx-btn { padding-right: 8px; gap: 6px; }
 }
+
+/* =====================================================================
+   Auto document number: Code field filled by the system (CodeField.razor)
+   and the settings page (DocumentRunning)
+   ===================================================================== */
+.pp-field-auto { background: #f7f9fc; box-shadow: none; }
+.pp-field-auto .e-input-group.e-disabled,
+.pp-field-auto .e-disabled { background: transparent !important; opacity: 1; }
+.pp-field-auto .e-input-group.e-disabled input.e-input { -webkit-text-fill-color: var(--pp-text-strong); color: var(--pp-text-strong) !important; }
+.pp-field-auto input.e-input::placeholder { color: var(--pp-muted); -webkit-text-fill-color: var(--pp-muted); font-style: italic; }
+
+.pp-auto-pill {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.5;
+    background: var(--pp-teal-soft);
+    color: var(--pp-teal-hover);
+    vertical-align: 1px;
+}
+
+.pp-doc-sample {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 600;
+    color: var(--pp-navy);
+}
+
+.pp-sample-box {
+    padding: 14px 16px;
+    border: 1px dashed var(--pp-border-strong);
+    border-radius: var(--pp-radius-sm);
+    background: var(--pp-teal-soft);
+}
+
+.pp-sample-box .pp-doc-sample { font-size: 1.35rem; }
+
+.pp-token-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.pp-token {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border: 1px solid var(--pp-border);
+    border-radius: var(--pp-radius-sm);
+    background: var(--pp-surface);
+    color: var(--pp-text);
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.pp-token code { color: var(--pp-primary); font-size: 0.75rem; }
+.pp-token:hover { border-color: var(--pp-primary); background: var(--pp-primary-soft); }
+.pp-token:disabled { cursor: default; opacity: 0.6; }
+.pp-token:disabled:hover { border-color: var(--pp-border); background: var(--pp-surface); }
+
+/* Branch scope picker on the document numbering page */
+.pp-scope-options { display: flex; flex-wrap: wrap; gap: 24px; margin: 6px 0 4px; }
+.pp-scope-option { display: inline-flex; align-items: center; gap: 8px; font-size: 0.92rem; color: var(--pp-text-strong); cursor: pointer; }
+.pp-scope-option input { accent-color: var(--pp-primary); width: 16px; height: 16px; }
+.pp-branch-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--pp-border); }
+.pp-branch-group-title { display: flex; align-items: center; gap: 12px; font-size: 0.8rem; font-weight: 600; color: var(--pp-navy); margin-bottom: 4px; }
+.pp-branch-list { display: flex; flex-wrap: wrap; gap: 4px 28px; padding-bottom: 6px; }
+.pp-link-btn { border: 0; background: none; padding: 0; font-size: 0.75rem; font-weight: 500; color: var(--pp-primary); cursor: pointer; }
+.pp-link-btn:hover { text-decoration: underline; }
+.pp-scope-option.disabled { color: var(--pp-muted); cursor: default; }
+.pp-rule-lines { display: flex; flex-direction: column; gap: 2px; white-space: normal; line-height: 1.5; }
+.pp-coverage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 14px; border-radius: var(--pp-radius-sm); background: var(--pp-rail); font-size: 0.85rem; }
+.pp-coverage-label { font-size: 0.72rem; font-weight: 600; color: var(--pp-muted); text-transform: uppercase; }
+.pp-coverage-item b { color: var(--pp-navy); font-weight: 600; margin-right: 6px; }

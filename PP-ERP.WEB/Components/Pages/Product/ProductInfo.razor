@@ -10,7 +10,10 @@
 @using PP_ERP.WEB.Services.Uom
 @using Syncfusion.Blazor.Buttons
 @using Syncfusion.Blazor.DropDowns
+@using PP_ERP.DTO.DocumentRunning
+@using PP_ERP.WEB.Services.DocumentRunning
 @inject NavigationManager Navigation
+@inject DocumentRunningService DocumentRunningService
 @inject ToastService Toast
 @inject ConfirmService Confirm
 @inject ProductService ProductService
@@ -32,11 +35,7 @@
         <InfoSection Title="ทั่วไป">
             <div class="row g-3">
                 <div class="col-md-3">
-                    <div class="pp-field @_errors.Css("PRODUCT_CODE")">
-                        <label class="form-label">รหัสสินค้า <span class="text-danger">*</span></label>
-                        <SfTextBox @bind-Value="Model.PRODUCT_CODE" Readonly="@IsReadOnly" />
-                    </div>
-                    <FieldError Errors="_errors" Key="PRODUCT_CODE" />
+                    <CodeField Label="รหัสสินค้า" @bind-Value="Model.PRODUCT_CODE" IsAuto="@_autoCode" ReadOnly="@IsReadOnly" Errors="_errors" Key="PRODUCT_CODE" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("PRODUCT_NAME")">
@@ -127,6 +126,9 @@
     private PageMode CurrentMode { get; set; }
     private bool IsLoading { get; set; } = false;
     private readonly FormErrors _errors = new();
+
+    /// <summary>ตั้งค่าเลขที่อัตโนมัติไว้: ปิดช่อง Code ให้ API สร้างรหัสตอนบันทึก</summary>
+    private bool _autoCode;
     private bool IsReadOnly => CurrentMode == PageMode.View;
 
     private string _getTitle()
@@ -143,6 +145,7 @@
     {
         var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
         _errors.Clear();
+        _autoCode = await DocumentRunningService.IsAuto(DocumentRunningCatalog.PRODUCT);
 
         await _loadLookups();
 
@@ -202,7 +205,8 @@
     private async Task<bool> _handleSave()
     {
         _errors.Clear();
-        _errors.Require("PRODUCT_CODE", Model.PRODUCT_CODE, "รหัสสินค้า");
+        if (!_autoCode)
+            _errors.Require("PRODUCT_CODE", Model.PRODUCT_CODE, "รหัสสินค้า");
         _errors.Require("PRODUCT_NAME", Model.PRODUCT_NAME, "ชื่อสินค้า");
         _errors.Require("UOM_ID", Model.UOM_ID, "หน่วยนับ");
         if (_errors.Any)
@@ -219,7 +223,8 @@
 
         if (response.IS_SUCCESS)
         {
-            Toast.Success(isCreate ? "เพิ่มสินค้าแล้ว" : "บันทึกการแก้ไขแล้ว", Model.PRODUCT_NAME);
+            Toast.Success(isCreate ? "เพิ่มสินค้าแล้ว" : "บันทึกการแก้ไขแล้ว",
+                isCreate && _autoCode && response.DATA != null ? $"{response.DATA.PRODUCT_CODE} · {Model.PRODUCT_NAME}" : Model.PRODUCT_NAME);
             Navigation.NavigateTo("/product");
             return true;
         }

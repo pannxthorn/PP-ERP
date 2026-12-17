@@ -16,6 +16,8 @@ namespace PP_ERP.Application.UnitOfWork
         IRepositories<BRANCH> Branch { get; }
         IRepositories<COMPANY> Company { get; }
         IRepositories<DOCUMENT_RUNNING> DocumentRunning { get; }
+        IRepositories<DOCUMENT_RUNNING_SETTING> DocumentRunningSetting { get; }
+        IRepositories<DOCUMENT_RUNNING_SETTING_BRANCH> DocumentRunningSettingBranch { get; }
         IRepositories<FLEX> Flex { get; }
         IRepositories<FLEX_ITEM> FlexItem { get; }
         IRepositories<SYS_USER> User { get; }

@@ -12,6 +12,8 @@ namespace PP_ERP.DTO.Permission
             new(PermissionModules.USER, "ผู้ใช้งาน", "องค์กร", PermissionActions.CRUD),
             new(PermissionModules.ROLE, "บทบาทและสิทธิ์", "องค์กร", PermissionActions.CRUD),
 
+            new(PermissionModules.DOCUMENT_RUNNING, "เลขที่เอกสารอัตโนมัติ", "ตั้งค่า", PermissionActions.VIEW_EDIT),
+
             new(PermissionModules.VENDOR, "ผู้ขาย", "ข้อมูลหลัก", PermissionActions.CRUD),
             new(PermissionModules.CUSTOMER, "ลูกค้า", "ข้อมูลหลัก", PermissionActions.CRUD),
             new(PermissionModules.PRODUCT, "สินค้า", "ข้อมูลหลัก", PermissionActions.CRUD),

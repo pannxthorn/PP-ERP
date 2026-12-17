@@ -1,0 +1,428 @@
+@page "/document-running/{Type}"
+@page "/document-running/{Type}/edit"
+
+@using PP_ERP.DTO.DocumentRunning
+@using PP_ERP.DTO.Enums
+@using PP_ERP.DTO.Branch
+@using PP_ERP.WEB.Services.DocumentRunning
+@using PP_ERP.WEB.Services.Branch
+@using PP_ERP.WEB.Services.Company
+@using PP_ERP.WEB.Services.Ui
+@using Syncfusion.Blazor.Buttons
+@using Syncfusion.Blazor.DropDowns
+@inject NavigationManager Navigation
+@inject ToastService Toast
+@inject ConfirmService Confirm
+@inject DocumentRunningService DocumentRunningService
+@inject BranchService BranchService
+@inject CompanyService CompanyService
+
+<InfoPage Title="@_getTitle()"
+          Breadcrumb="ตั้งค่า > เลขที่เอกสารอัตโนมัติ > รายละเอียด"
+          Mode="@CurrentMode"
+          InfoLabel="ประเภท#"
+          InfoValue="@Setting.DOCUMENT_TYPE"
+          IsLoading="@IsLoading"
+          OnSaveAsync="_handleSave"
+          TrackModel="@Model"
+          OnEdit="_handleEdit"
+          OnBack="_handleBack">
+
+    <ChildContent>
+        <InfoSection Title="@Setting.DOCUMENT_NAME">
+            <div class="row g-3">
+                <div class="col-md-12">
+                    <div class="pp-field">
+                        <label class="form-label">ช่องรหัสในหน้า @Setting.DOCUMENT_NAME</label>
+                        <SfCheckBox TChecked="bool"
+                                    Checked="@Model.IS_AUTO"
+                                    CheckedChanged="@((bool val) => _setAuto(val))"
+                                    Disabled="@IsReadOnly"
+                                    Label="ใช้เลขที่อัตโนมัติ (สาขาที่อยู่ในรูปแบบด้านล่างจะถูกปิดช่องรหัส ระบบสร้างรหัสให้ตอนบันทึก)" />
+                    </div>
+                </div>
+                @if (Model.IS_AUTO)
+                {
+                    <div class="col-md-12">
+                        <div class="pp-coverage">
+                            <span class="pp-coverage-label">สรุป</span>
+                            @for (var i = 0; i < Model.RULES.Count; i++)
+                            {
+                                var rule = Model.RULES[i];
+                                <span class="pp-coverage-item">
+                                    <b>รูปแบบที่ @(i + 1)</b>
+                                    <span class="pp-doc-sample">@(_sample(rule) ?? "-")</span>
+                                    → @_branchSummary(rule)
+                                </span>
+                            }
+                            @if (_manualBranches.Any())
+                            {
+                                <span class="pp-coverage-item text-muted">
+                                    <b>พิมพ์รหัสเอง</b> → @string.Join(", ", _manualBranches.Select(b => b.BRANCH_NAME))
+                                </span>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </InfoSection>
+
+        @if (Model.IS_AUTO)
+        {
+            @for (var i = 0; i < Model.RULES.Count; i++)
+            {
+                var index = i;
+                var rule = Model.RULES[index];
+                <InfoSection Title="@($"รูปแบบที่ {index + 1}")">
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <div class="pp-field pp-branch-scope @_errors.Css($"BRANCH_{index}")">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <label class="form-label mb-0">ใช้กับสาขา</label>
+                                    @if (!IsReadOnly && Model.RULES.Count > 1)
+                                    {
+                                        <button type="button" class="pp-link-btn text-danger" @onclick="() => _removeRule(index)">ลบรูปแบบนี้</button>
+                                    }
+                                </div>
+                                <div class="pp-scope-options">
+                                    <label class="pp-scope-option">
+                                        <input type="radio" name="@($"scope-{index}")" checked="@(!rule.ALL_BRANCHES)" disabled="@IsReadOnly"
+                                               @onchange="() => rule.ALL_BRANCHES = false" />
+                                        เลือกสาขา
+                                    </label>
+                                    <label class="pp-scope-option @(_otherRuleHasAll(index) ? "disabled" : null)">
+                                        <input type="radio" name="@($"scope-{index}")" checked="@rule.ALL_BRANCHES"
+                                               disabled="@(IsReadOnly || _otherRuleHasAll(index))"
+                                               @onchange="() => _setAllBranches(rule)" />
+                                        @OtherBranchesText
+                                        <span class="text-muted small">(สาขาที่ไม่ได้อยู่ในรูปแบบอื่น รวมสาขาที่เพิ่มทีหลัง)</span>
+                                    </label>
+                                </div>
+                                @if (!rule.ALL_BRANCHES)
+                                {
+                                    @foreach (var group in BranchGroups)
+                                    {
+                                        <div class="pp-branch-group">
+                                            <div class="pp-branch-group-title">
+                                                @group.Key
+                                                @if (!IsReadOnly)
+                                                {
+                                                    <button type="button" class="pp-link-btn" @onclick="() => _toggleGroup(index, group)">
+                                                        @(_freeBranches(index, group).All(b => rule.BRANCH_IDS.Contains(b.BRANCH_ID)) ? "ไม่เลือกทั้งหมด" : "เลือกทั้งหมด")
+                                                    </button>
+                                                }
+                                            </div>
+                                            <div class="pp-branch-list">
+                                                @foreach (var branch in group)
+                                                {
+                                                    var usedBy = _usedByOtherRule(index, branch.BRANCH_ID);
+                                                    <span title="@(usedBy != null ? $"อยู่ในรูปแบบที่ {usedBy + 1} แล้ว" : null)">
+                                                        <SfCheckBox TChecked="bool"
+                                                                    Checked="@rule.BRANCH_IDS.Contains(branch.BRANCH_ID)"
+                                                                    CheckedChanged="@((bool val) => _toggleBranch(rule, branch.BRANCH_ID, val))"
+                                                                    Disabled="@(IsReadOnly || usedBy != null)"
+                                                                    Label="@($"{branch.BRANCH_NAME} ({branch.BRANCH_CODE})" + (usedBy != null ? $" · รูปแบบที่ {usedBy + 1}" : ""))" />
+                                                    </span>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                    @if (BranchList.Count == 0)
+                                    {
+                                        <div class="text-muted small">ยังไม่มีสาขาในระบบ</div>
+                                    }
+                                }
+                            </div>
+                            <FieldError Errors="_errors" Key="@($"BRANCH_{index}")" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="pp-field">
+                                <label class="form-label">คำนำหน้า (Prefix)</label>
+                                <SfTextBox Value="@rule.PREFIX" ValueChanged="@((string v) => rule.PREFIX = v)" ValueExpression="@(() => rule.PREFIX)"
+                                           Input="@((InputEventArgs e) => rule.PREFIX = e.Value)" Readonly="@IsReadOnly" />
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="pp-field @_errors.Css($"FORMAT_{index}")">
+                                <label class="form-label">รูปแบบ (Format) <span class="text-danger">*</span></label>
+                                <SfTextBox Value="@rule.FORMAT" ValueChanged="@((string v) => rule.FORMAT = v)" ValueExpression="@(() => rule.FORMAT)"
+                                           Input="@((InputEventArgs e) => rule.FORMAT = e.Value)" Readonly="@IsReadOnly" />
+                            </div>
+                            <FieldError Errors="_errors" Key="@($"FORMAT_{index}")" />
+                        </div>
+                        <div class="col-md-2">
+                            <div class="pp-field @_errors.Css($"LENGTH_{index}")">
+                                <label class="form-label">จำนวนหลักเลขรัน</label>
+                                <SfNumericTextBox TValue="int" Value="@rule.RUNNING_LENGTH" ValueChanged="@((int v) => rule.RUNNING_LENGTH = v)"
+                                                  Min="1" Max="@DocumentNumberFormatter.MaxRunningLength" Format="N0" Readonly="@IsReadOnly" />
+                            </div>
+                            <FieldError Errors="_errors" Key="@($"LENGTH_{index}")" />
+                        </div>
+                        <div class="col-md-2">
+                            <div class="pp-field">
+                                <label class="form-label">รีเซ็ตเลขรัน</label>
+                                <SfDropDownList TValue="string" TItem="ResetOption"
+                                                Value="@rule.RESET_TYPE"
+                                                ValueChanged="@((string val) => rule.RESET_TYPE = val)"
+                                                DataSource="@ResetOptions"
+                                                Enabled="@(!IsReadOnly)">
+                                    <DropDownListFieldSettings Text="Text" Value="Value" />
+                                </SfDropDownList>
+                            </div>
+                        </div>
+
+                        @if (!IsReadOnly)
+                        {
+                            <div class="col-md-12">
+                                <div class="pp-token-list">
+                                    @foreach (var token in DocumentNumberFormatter.Tokens)
+                                    {
+                                        <button type="button" class="pp-token" @onclick="() => rule.FORMAT = (rule.FORMAT ?? string.Empty) + token.Token"
+                                                title="@($"เพิ่ม {token.Token} ต่อท้ายรูปแบบ")">
+                                            <code>@token.Token</code> @token.Description
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        <div class="col-md-12">
+                            <div class="pp-sample-box">
+                                <div class="form-label mb-1">ตัวอย่างเลขที่ถัดไปของวันนี้ (เลขรัน 1, สาขา HQ)</div>
+                                @if (_sample(rule) is { } sample)
+                                {
+                                    <span class="pp-doc-sample">@sample</span>
+                                }
+                                else
+                                {
+                                    <span class="text-danger">รูปแบบต้องมี {RUNNING}</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </InfoSection>
+            }
+
+            @if (!IsReadOnly)
+            {
+                <button type="button" class="btn btn-outline-primary mb-4" @onclick="_addRule">+ เพิ่มรูปแบบ</button>
+            }
+
+            <div class="text-muted small mb-4">
+                @(Setting.SCOPE == DocumentRunningScopes.Global
+                    ? "รหัส master data: แต่ละรูปแบบนับเลขแยกกัน ถ้ารหัสที่สร้างชนกับรหัสเดิมที่พิมพ์ไว้ ระบบจะข้ามไปเลขถัดไป ระบบดูสาขาจากสาขาที่ผู้ใช้กำลังทำงาน"
+                    : "เอกสาร: เลขรันแยกตามบริษัทและสาขา การแก้รูปแบบมีผลกับเอกสารใบถัดไป เลขที่ออกไปแล้วไม่เปลี่ยน")
+            </div>
+        }
+    </ChildContent>
+
+    <StatusContent>
+        <span class="pp-badge @(Model.IS_AUTO ? "pp-badge-teal" : "pp-badge-navy")">@(Model.IS_AUTO ? $"อัตโนมัติ {Model.RULES.Count} รูปแบบ" : "พิมพ์เอง")</span>
+    </StatusContent>
+
+</InfoPage>
+
+@code
+{
+    [Parameter] public string? Type { get; set; }
+
+    private const string OtherBranchesText = "สาขาอื่นทั้งหมด";
+
+    private record ResetOption(string Value, string Text);
+
+    private static readonly List<ResetOption> ResetOptions = DocumentRunningResetTypes.All
+        .Select(x => new ResetOption(x, DocumentRunningResetTypes.GetName(x)))
+        .ToList();
+
+    private RESULT_DOCUMENT_RUNNING_SETTING_DTO Setting { get; set; } = new();
+    private PARAM_DOCUMENT_RUNNING_SETTING_DTO Model { get; set; } = new();
+    private List<RESULT_BRANCH_DTO> BranchList { get; set; } = new();
+    private Dictionary<int, string> CompanyNames { get; set; } = new();
+    private PageMode CurrentMode { get; set; }
+    private bool IsLoading { get; set; } = false;
+    private readonly FormErrors _errors = new();
+    private bool IsReadOnly => CurrentMode == PageMode.View;
+
+    private IEnumerable<IGrouping<string, RESULT_BRANCH_DTO>> BranchGroups => BranchList
+        .OrderBy(b => CompanyNames.GetValueOrDefault(b.COMPANY_ID)).ThenByDescending(b => b.IS_HEADQUARTER).ThenBy(b => b.BRANCH_NAME)
+        .GroupBy(b => CompanyNames.GetValueOrDefault(b.COMPANY_ID) ?? $"บริษัท #{b.COMPANY_ID}");
+
+    /// <summary>สาขาที่ไม่อยู่ในรูปแบบไหนเลย และไม่มีรูปแบบ "สาขาอื่นทั้งหมด" = พิมพ์รหัสเอง</summary>
+    private IEnumerable<RESULT_BRANCH_DTO> _manualBranches => Model.RULES.Any(r => r.ALL_BRANCHES)
+        ? Enumerable.Empty<RESULT_BRANCH_DTO>()
+        : BranchList.Where(b => Model.RULES.All(r => !r.BRANCH_IDS.Contains(b.BRANCH_ID)));
+
+    private string _getTitle() => CurrentMode == PageMode.Edit ? "แก้ไขเลขที่เอกสารอัตโนมัติ" : "เลขที่เอกสารอัตโนมัติ";
+
+    private static string? _sample(PARAM_DOCUMENT_RUNNING_RULE_DTO rule)
+        => DocumentNumberFormatter.TrySample(rule.FORMAT, rule.PREFIX, rule.RUNNING_LENGTH, DateTime.Now);
+
+    private string _branchSummary(PARAM_DOCUMENT_RUNNING_RULE_DTO rule)
+    {
+        if (rule.ALL_BRANCHES) return OtherBranchesText;
+        var names = BranchList.Where(b => rule.BRANCH_IDS.Contains(b.BRANCH_ID)).Select(b => b.BRANCH_NAME).ToList();
+        return names.Count > 0 ? string.Join(", ", names) : "ยังไม่เลือกสาขา";
+    }
+
+    private bool _otherRuleHasAll(int index) => Model.RULES.Where((r, i) => i != index).Any(r => r.ALL_BRANCHES);
+
+    /// <summary>ลำดับของรูปแบบอื่นที่เลือกสาขานี้ไว้แล้ว (1 สาขาอยู่ได้แค่ 1 รูปแบบ)</summary>
+    private int? _usedByOtherRule(int index, int branchId)
+    {
+        for (var i = 0; i < Model.RULES.Count; i++)
+        {
+            if (i != index && !Model.RULES[i].ALL_BRANCHES && Model.RULES[i].BRANCH_IDS.Contains(branchId)) return i;
+        }
+        return null;
+    }
+
+    private IEnumerable<RESULT_BRANCH_DTO> _freeBranches(int index, IEnumerable<RESULT_BRANCH_DTO> group)
+        => group.Where(b => _usedByOtherRule(index, b.BRANCH_ID) == null);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        _errors.Clear();
+        CurrentMode = uri.AbsolutePath.EndsWith("/edit", StringComparison.OrdinalIgnoreCase) ? PageMode.Edit : PageMode.View;
+        await _loadBranches();
+        await _load();
+    }
+
+    private async Task _loadBranches()
+    {
+        var branchResponse = await BranchService.GetAllBranch();
+        if (branchResponse.IS_SUCCESS && branchResponse.DATA != null)
+        {
+            BranchList = branchResponse.DATA;
+        }
+
+        var companyResponse = await CompanyService.GetAllCompany();
+        if (companyResponse.IS_SUCCESS && companyResponse.DATA != null)
+        {
+            CompanyNames = companyResponse.DATA.ToDictionary(c => c.COMPANY_ID, c => c.COMPANY_NAME);
+        }
+    }
+
+    private async Task _load()
+    {
+        if (string.IsNullOrWhiteSpace(Type)) return;
+
+        IsLoading = true;
+        var response = await DocumentRunningService.GetSetting(Type);
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            Setting = response.DATA;
+            Model = new PARAM_DOCUMENT_RUNNING_SETTING_DTO
+            {
+                IS_AUTO = Setting.IS_AUTO,
+                RULES = Setting.RULES.Select(r => new PARAM_DOCUMENT_RUNNING_RULE_DTO
+                {
+                    RULE_ID = r.RULE_ID,
+                    PREFIX = r.PREFIX,
+                    FORMAT = r.FORMAT,
+                    RUNNING_LENGTH = r.RUNNING_LENGTH,
+                    RESET_TYPE = r.RESET_TYPE,
+                    ALL_BRANCHES = r.ALL_BRANCHES,
+                    BRANCH_IDS = r.BRANCH_IDS.ToList()
+                }).ToList()
+            };
+        }
+        else
+        {
+            Toast.Error("ไม่พบประเภทเอกสาร", Type);
+        }
+        IsLoading = false;
+    }
+
+    private void _setAuto(bool value)
+    {
+        Model.IS_AUTO = value;
+        if (value && Model.RULES.Count == 0) _addRule();
+    }
+
+    private void _addRule()
+    {
+        var type = DocumentRunningCatalog.Find(Setting.DOCUMENT_TYPE);
+        Model.RULES.Add(new PARAM_DOCUMENT_RUNNING_RULE_DTO
+        {
+            PREFIX = type?.DEFAULT_PREFIX,
+            FORMAT = type?.DEFAULT_FORMAT ?? DocumentRunningCatalog.DefaultDocumentFormat,
+            RUNNING_LENGTH = type?.DEFAULT_RUNNING_LENGTH ?? 4,
+            RESET_TYPE = type?.DEFAULT_RESET_TYPE ?? DocumentRunningResetTypes.Monthly,
+            // รูปแบบแรกใช้กับทุกสาขา รูปแบบถัดไปเริ่มจากเลือกสาขา
+            ALL_BRANCHES = !Model.RULES.Any(r => r.ALL_BRANCHES) && Model.RULES.Count == 0
+        });
+    }
+
+    private async Task _removeRule(int index)
+    {
+        if (!await Confirm.ConfirmAsync("ลบรูปแบบนี้?", $"รูปแบบที่ {index + 1} จะถูกลบเมื่อกดบันทึก สาขาในรูปแบบนี้จะไปใช้รูปแบบอื่นหรือพิมพ์รหัสเอง", "ลบ", danger: true)) return;
+        Model.RULES.RemoveAt(index);
+        _errors.Clear();
+    }
+
+    private void _setAllBranches(PARAM_DOCUMENT_RUNNING_RULE_DTO rule)
+    {
+        rule.ALL_BRANCHES = true;
+        rule.BRANCH_IDS.Clear();
+    }
+
+    private void _toggleBranch(PARAM_DOCUMENT_RUNNING_RULE_DTO rule, int branchId, bool selected)
+    {
+        if (selected && !rule.BRANCH_IDS.Contains(branchId)) rule.BRANCH_IDS.Add(branchId);
+        if (!selected) rule.BRANCH_IDS.Remove(branchId);
+    }
+
+    private void _toggleGroup(int index, IEnumerable<RESULT_BRANCH_DTO> group)
+    {
+        var rule = Model.RULES[index];
+        var ids = _freeBranches(index, group).Select(b => b.BRANCH_ID).ToList();
+        var selectAll = !ids.All(rule.BRANCH_IDS.Contains);
+        foreach (var id in ids) _toggleBranch(rule, id, selectAll);
+    }
+
+    private async Task<bool> _handleSave()
+    {
+        _errors.Clear();
+        if (Model.IS_AUTO)
+        {
+            for (var i = 0; i < Model.RULES.Count; i++)
+            {
+                var rule = Model.RULES[i];
+                if (string.IsNullOrWhiteSpace(rule.FORMAT) || !rule.FORMAT.Contains(DocumentNumberFormatter.RunningToken, StringComparison.Ordinal))
+                    _errors.Set($"FORMAT_{i}", $"รูปแบบต้องมี {DocumentNumberFormatter.RunningToken}");
+                if (rule.RUNNING_LENGTH < 1 || rule.RUNNING_LENGTH > DocumentNumberFormatter.MaxRunningLength)
+                    _errors.Set($"LENGTH_{i}", $"1 ถึง {DocumentNumberFormatter.MaxRunningLength} หลัก");
+                if (!rule.ALL_BRANCHES && rule.BRANCH_IDS.Count == 0)
+                    _errors.Set($"BRANCH_{i}", $"เลือกอย่างน้อย 1 สาขา หรือเลือก \"{OtherBranchesText}\"");
+            }
+        }
+        if (_errors.Any)
+        {
+            Toast.Error("ยังบันทึกไม่ได้", "ตรวจช่องที่มีข้อความสีแดง");
+            return false;
+        }
+
+        var response = await DocumentRunningService.UpdateSetting(Setting.DOCUMENT_TYPE, Model);
+        if (response.IS_SUCCESS)
+        {
+            Toast.Success("บันทึกการตั้งค่าแล้ว", Setting.DOCUMENT_NAME);
+            Navigation.NavigateTo("/document-running");
+            return true;
+        }
+
+        Toast.Error("บันทึกไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        return false;
+    }
+
+    private void _handleEdit()
+    {
+        CurrentMode = PageMode.Edit;
+    }
+
+    private void _handleBack()
+    {
+        Navigation.NavigateTo("/document-running");
+    }
+}

@@ -12,6 +12,9 @@ namespace PP_ERP.DTO.Permission
         public const string USER = "USER";
         public const string ROLE = "ROLE";
 
+        // Setting
+        public const string DOCUMENT_RUNNING = "DOCUMENT_RUNNING";
+
         // Master Data
         public const string VENDOR = "VENDOR";
         public const string CUSTOMER = "CUSTOMER";
