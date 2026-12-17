@@ -26,13 +26,13 @@ namespace PP_ERP.Application.Organization.User
             var username = data.USERNAME?.Trim();
 
             if (string.IsNullOrEmpty(username))
-                throw new ValidationException("USERNAME is required.");
+                throw new ValidationException("กรุณาระบุชื่อผู้ใช้");
 
             if (string.IsNullOrEmpty(data.PASSWORD))
-                throw new ValidationException("PASSWORD is required.");
+                throw new ValidationException("กรุณาระบุรหัสผ่าน");
 
             if (await _unitOfWork.User.AnyAsync(x => x.USERNAME == username && !x.IS_DELETE))
-                throw new ConflictException($"Username '{username}' is already in use.");
+                throw new ConflictException($"ชื่อผู้ใช้ '{username}' มีอยู่แล้ว");
 
             var entity = new SYS_USER
             {

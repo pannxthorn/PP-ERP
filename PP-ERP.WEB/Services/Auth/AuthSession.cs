@@ -33,6 +33,14 @@ namespace PP_ERP.WEB.Services.Auth
         public string? Username => _current?.USERNAME;
         public int? UserId => _current?.USER_ID;
 
+        /// <summary>The user's own company/branch from login (default for the topbar selector).</summary>
+        public int? CompanyId => _current?.COMPANY_ID;
+        public int? BranchId => _current?.BRANCH_ID;
+
+        /// <summary>Company/branch chosen in the topbar (set by <see cref="WorkContext"/>); sent to the API on every call.</summary>
+        public int? WorkCompanyId { get; internal set; }
+        public int? WorkBranchId { get; internal set; }
+
         /// <summary>Load the session from browser storage. Call from OnAfterRenderAsync (JS interop is unavailable while prerendering).</summary>
         public async Task InitializeAsync()
         {
@@ -62,6 +70,8 @@ namespace PP_ERP.WEB.Services.Auth
         public async Task SignOutAsync(bool redirectToLogin = true)
         {
             _current = null;
+            WorkCompanyId = null;
+            WorkBranchId = null;
             _initialized = true;
 
             try

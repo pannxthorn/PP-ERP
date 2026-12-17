@@ -17,9 +17,9 @@
 @inject PaymentTermService PaymentTermService
 
 <InfoPage Title="@_getTitle()"
-          Breadcrumb="Master Data > Vendor > ข้อมูลผู้ขาย"
+          Breadcrumb="ข้อมูลหลัก > ผู้ขาย > ข้อมูลผู้ขาย"
           Mode="@CurrentMode"
-          InfoLabel="Code#"
+          InfoLabel="รหัส"
           InfoValue="@Model.VENDOR_CODE"
           IsLoading="@IsLoading"
           OnSaveAsync="_handleSave"
@@ -33,56 +33,56 @@
             <div class="row g-3">
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("VENDOR_CODE")">
-                        <label class="form-label">Code <span class="text-danger">*</span></label>
+                        <label class="form-label">รหัส <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.VENDOR_CODE" Readonly="@IsReadOnly" />
                     </div>
                     <FieldError Errors="_errors" Key="VENDOR_CODE" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("VENDOR_NAME")">
-                        <label class="form-label">Name <span class="text-danger">*</span></label>
+                        <label class="form-label">ชื่อ <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.VENDOR_NAME" Readonly="@IsReadOnly" />
                     </div>
                     <FieldError Errors="_errors" Key="VENDOR_NAME" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Name (EN)</label>
+                        <label class="form-label">ชื่อ (อังกฤษ)</label>
                         <SfTextBox @bind-Value="Model.VENDOR_NAME_ENG" Readonly="@IsReadOnly" />
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Tax ID</label>
+                        <label class="form-label">เลขประจำตัวผู้เสียภาษี</label>
                         <SfTextBox @bind-Value="Model.TAX_NO" Readonly="@IsReadOnly" />
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Full Name</label>
+                        <label class="form-label">ชื่อเต็ม</label>
                         <SfTextBox @bind-Value="Model.VENDOR_FULLNAME" Readonly="@IsReadOnly" />
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Full Name (EN)</label>
+                        <label class="form-label">ชื่อเต็ม (อังกฤษ)</label>
                         <SfTextBox @bind-Value="Model.VENDOR_FULLNAME_ENG" Readonly="@IsReadOnly" />
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Branch No. (00000 = HQ)</label>
+                        <label class="form-label">สาขาที่ (00000 = สำนักงานใหญ่)</label>
                         <SfTextBox @bind-Value="Model.TAX_BRANCH_NO" Readonly="@IsReadOnly" />
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Payment Term</label>
+                        <label class="form-label">เงื่อนไขการชำระเงิน</label>
                         <SfDropDownList TValue="int?" TItem="RESULT_PAYMENT_TERM_DTO"
                                         Value="@Model.PAYMENT_TERM_ID"
                                         ValueChanged="@((int? val) => Model.PAYMENT_TERM_ID = val)"
                                         DataSource="@PaymentTermList"
-                                        Placeholder="เลือก Payment Term"
+                                        Placeholder="เลือกเงื่อนไขการชำระเงิน"
                                         AllowFiltering="true"
                                         ShowClearButton="true"
                                         Enabled="@(!IsReadOnly)">
@@ -96,25 +96,25 @@
             <div class="row g-3">
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Contact Name</label>
+                        <label class="form-label">ชื่อผู้ติดต่อ</label>
                         <SfTextBox @bind-Value="Model.CONTACT_NAME" Readonly="@IsReadOnly" />
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Phone</label>
+                        <label class="form-label">โทรศัพท์</label>
                         <SfTextBox @bind-Value="Model.PHONE" Readonly="@IsReadOnly" />
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">Email</label>
+                        <label class="form-label">อีเมล</label>
                         <SfTextBox @bind-Value="Model.EMAIL" Readonly="@IsReadOnly" />
                     </div>
                 </div>
                 <div class="col-md-12">
                     <div class="pp-field">
-                        <label class="form-label">Address</label>
+                        <label class="form-label">ที่อยู่</label>
                         <SfTextBox @bind-Value="Model.ADDRESS" Readonly="@IsReadOnly" Multiline="true" />
                     </div>
                 </div>
@@ -124,7 +124,7 @@
             <div class="row g-3">
                 <div class="col-md-12">
                     <div class="pp-field">
-                        <label class="form-label">Comment</label>
+                        <label class="form-label">หมายเหตุ</label>
                         <SfTextBox @bind-Value="Model.COMMENTS" Readonly="@IsReadOnly" Multiline="true" />
                     </div>
                 </div>
@@ -229,8 +229,8 @@
     private async Task<bool> _handleSave()
     {
         _errors.Clear();
-        _errors.Require("VENDOR_CODE", Model.VENDOR_CODE, "Code");
-        _errors.Require("VENDOR_NAME", Model.VENDOR_NAME, "Name");
+        _errors.Require("VENDOR_CODE", Model.VENDOR_CODE, "รหัส");
+        _errors.Require("VENDOR_NAME", Model.VENDOR_NAME, "ชื่อ");
         if (_errors.Any)
         {
             Toast.Error("ยังบันทึกไม่ได้", "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");
@@ -254,9 +254,10 @@
         return false;
     }
 
+    // Go to the /edit URL so the address bar matches the mode (refresh/back keep it)
     private void _handleEdit()
     {
-        CurrentMode = PageMode.Edit;
+        Navigation.NavigateTo($"/vendor/{Id}/edit");
     }
 
     private async Task _handleDelete()

@@ -43,13 +43,13 @@ namespace PP_ERP.Application.Organization.Customer
         public static async Task ValidateAsync(IUnitOfWork unitOfWork, PARAM_CUSTOMER_DTO data, int? excludeId)
         {
             if (string.IsNullOrWhiteSpace(data.CUSTOMER_CODE))
-                throw new ValidationException("กรุณาระบุ CUSTOMER_CODE");
+                throw new ValidationException("กรุณาระบุรหัสลูกค้า");
 
             if (string.IsNullOrWhiteSpace(data.CUSTOMER_NAME))
-                throw new ValidationException("กรุณาระบุ CUSTOMER_NAME");
+                throw new ValidationException("กรุณาระบุชื่อลูกค้า");
 
             if (data.CREDIT_LIMIT < 0)
-                throw new ValidationException("CREDIT_LIMIT ต้องไม่ติดลบ");
+                throw new ValidationException("วงเงินเครดิตต้องไม่ติดลบ");
 
             var code = data.CUSTOMER_CODE!.Trim();
             var duplicated = await unitOfWork.Customer.AnyAsync(x =>

@@ -30,13 +30,13 @@ namespace PP_ERP.Application.Organization.PaymentTerm
         public static async Task ValidateAsync(IUnitOfWork unitOfWork, PARAM_PAYMENT_TERM_DTO data, int? excludeId)
         {
             if (string.IsNullOrWhiteSpace(data.PAYMENT_TERM_CODE))
-                throw new ValidationException("กรุณาระบุ PAYMENT_TERM_CODE");
+                throw new ValidationException("กรุณาระบุรหัสเงื่อนไขการชำระเงิน");
 
             if (string.IsNullOrWhiteSpace(data.PAYMENT_TERM_NAME))
-                throw new ValidationException("กรุณาระบุ PAYMENT_TERM_NAME");
+                throw new ValidationException("กรุณาระบุชื่อเงื่อนไขการชำระเงิน");
 
             if (data.CREDIT_DAYS < 0)
-                throw new ValidationException("CREDIT_DAYS ต้องไม่ติดลบ");
+                throw new ValidationException("จำนวนวันเครดิตต้องไม่ติดลบ");
 
             var code = data.PAYMENT_TERM_CODE!.Trim();
             var duplicated = await unitOfWork.PaymentTerm.AnyAsync(x =>

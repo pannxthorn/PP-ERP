@@ -27,7 +27,7 @@ namespace PP_ERP.API.Controllers
             try
             {
                 var result = await _mediator.Send(new CommandLogin { Data = data });
-                if (result == null) return Unauthorized("Invalid username or password.");
+                if (result == null) return Unauthorized("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
                 return Ok(result);
             }
             catch (Exception ex)

@@ -7,7 +7,7 @@
 
 <ListPage TValue="RESULT_COMPANY_DTO"
           DataSource="@CompanyDS"
-          Title="Company"
+          Title="บริษัท"
           CreateUrl="/company/create"
           IsLoading="@IsLoading"
           ViewUrl="@(x => $"/company/{x.COMPANY_ID}")"
@@ -15,8 +15,8 @@
           ItemName="@(x => x.COMPANY_NAME)"
           OnDelete="@((RESULT_COMPANY_DTO x) => _handleDelete(x))">
     <Columns>
-        <GridColumn Field="@nameof(RESULT_COMPANY_DTO.COMPANY_CODE)" HeaderText="Code" Width="150"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_COMPANY_DTO.COMPANY_NAME)" HeaderText="Company Name" Width="250">
+        <GridColumn Field="@nameof(RESULT_COMPANY_DTO.COMPANY_CODE)" HeaderText="รหัส" Width="150"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_COMPANY_DTO.COMPANY_NAME)" HeaderText="ชื่อบริษัท" Width="250">
             <Template>
                 @{
                     var item = (context as RESULT_COMPANY_DTO);
@@ -27,9 +27,9 @@
                 }
             </Template>
         </GridColumn>
-        <GridColumn Field="@nameof(RESULT_COMPANY_DTO.TAX_NO)" HeaderText="Tax No." Width="150"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_COMPANY_DTO.PHONE)" HeaderText="Phone" Width="150"></GridColumn>
-        <GridColumn Field="@nameof(RESULT_COMPANY_DTO.EMAIL)" HeaderText="Email" Width="200"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_COMPANY_DTO.TAX_NO)" HeaderText="เลขประจำตัวผู้เสียภาษี" Width="150"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_COMPANY_DTO.PHONE)" HeaderText="โทรศัพท์" Width="150"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_COMPANY_DTO.EMAIL)" HeaderText="อีเมล" Width="200"></GridColumn>
     </Columns>
 </ListPage>
 

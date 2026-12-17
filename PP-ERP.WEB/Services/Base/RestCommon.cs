@@ -30,6 +30,16 @@ namespace PP_ERP.WEB.Services.Base
                     new AuthenticationHeaderValue("Bearer", accessToken);
             }
 
+            // Company/branch chosen in the topbar: documents and running numbers are scoped by it
+            if (_authSession.WorkCompanyId is int companyId)
+            {
+                client.DefaultRequestHeaders.TryAddWithoutValidation(WorkContext.CompanyHeader, companyId.ToString());
+            }
+            if (_authSession.WorkBranchId is int branchId)
+            {
+                client.DefaultRequestHeaders.TryAddWithoutValidation(WorkContext.BranchHeader, branchId.ToString());
+            }
+
             foreach (var header in args.HEADER)
             {
                 client.DefaultRequestHeaders.TryAddWithoutValidation(header.Key, header.Value);

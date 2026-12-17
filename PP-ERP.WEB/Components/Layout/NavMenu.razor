@@ -10,8 +10,8 @@
     </div>
     <div class="pp-brand-text">
         <div class="pp-brand-name"><strong>PP</strong> <span>ERP</span></div>
-        <div class="pp-brand-sub">Mini ERP for Business</div>
-        <div class="pp-brand-date">@DateTime.Today.ToString("MMMM dd, yyyy")</div>
+        <div class="pp-brand-sub">Mini ERP สำหรับธุรกิจ</div>
+        <div class="pp-brand-date">@DateTime.Today.ToString("d MMMM yyyy", new System.Globalization.CultureInfo("th-TH"))</div>
     </div>
 </div>
 
@@ -70,19 +70,19 @@
     // ---------------------------------------------------------------
     private static readonly List<MenuSection> Menu = new()
     {
-        new("Menu", new()
+        new("เมนู", new()
         {
-            new("Dashboard", "",
+            new("แดชบอร์ด", "",
                 "<rect x='3' y='3' width='7' height='7' rx='1.5'/><rect x='14' y='3' width='7' height='7' rx='1.5'/><rect x='3' y='14' width='7' height='7' rx='1.5'/><rect x='14' y='14' width='7' height='7' rx='1.5'/>"),
-            new("Organization", null,
+            new("องค์กร", null,
                 "<path d='M3 21h18'/><path d='M5 21V7l7-4 7 4v14'/><path d='M9 21v-6h6v6'/><path d='M9 10h.01M15 10h.01'/>",
-                new() { new("Company", "company"), new("Branch", "branch") }),
-            new("Master Data", null,
+                new() { new("บริษัท", "company"), new("สาขา", "branch") }),
+            new("ข้อมูลหลัก", null,
                 "<path d='M21 8l-9-5-9 5 9 5 9-5z'/><path d='M3 8v8l9 5 9-5V8'/><path d='M12 13v8'/>",
-                new() { new("Vendor", "vendor"), new("Customer", "customer"), new("Product", "product"), new("Unit (UOM)", "uom"), new("Payment Term", "payment-term") }),
-            new("User Management", null,
+                new() { new("ผู้ขาย", "vendor"), new("ลูกค้า", "customer"), new("สินค้า", "product"), new("หน่วยนับ", "uom"), new("เงื่อนไขการชำระเงิน", "payment-term") }),
+            new("จัดการผู้ใช้งาน", null,
                 "<path d='M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M23 21v-2a4 4 0 0 0-3-3.87'/><path d='M16 3.13a4 4 0 0 1 0 7.75'/>",
-                new() { new("User", "user"), new("Role & Permission", "role") }),
+                new() { new("ผู้ใช้งาน", "user"), new("บทบาทและสิทธิ์", "role") }),
         })
     };
 

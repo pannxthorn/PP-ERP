@@ -1,7 +1,11 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @using PP_ERP.WEB.Services.Auth
+@using PP_ERP.WEB.Services.Ui
 @inject AuthSession AuthSession
+@inject WorkContext WorkContext
+@inject ConfirmService Confirm
+@inject ToastService Toast
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
@@ -21,6 +25,11 @@
                 </svg>
             </button>
 
+            @if (_ready)
+            {
+                <WorkContextPicker CanSwitch="_confirmSwitch" />
+            }
+
             <div class="pp-topbar-spacer"></div>
 
             <span class="pp-chip pp-hide-mobile">
@@ -30,7 +39,7 @@
                     <line x1="8" y1="2" x2="8" y2="6" />
                     <line x1="3" y1="10" x2="21" y2="10" />
                 </svg>
-                @DateTime.Today.ToString("dd MMM yyyy")
+                @DateTime.Today.ToString("d MMM yyyy", new System.Globalization.CultureInfo("th-TH"))
             </span>
 
             @if (_ready)
@@ -56,7 +65,12 @@
         <main class="pp-content">
             @if (_ready)
             {
-                @Body
+                @* Keyed on the URL path and the company/branch switch: a new key re-creates the page, so it
+                   re-reads its mode/data. Blazor otherwise reuses the same component for /x/1 -> /x/1/edit
+                   (same Id parameter), and the page would stay in View mode. *@
+                <div class="pp-page" @key="_pageKey">
+                    @Body
+                </div>
             }
         </main>
     </div>
@@ -75,6 +89,7 @@
     protected override void OnInitialized()
     {
         Navigation.LocationChanged += _onLocationChanged;
+        WorkContext.OnChange += _onWorkContextChanged;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -89,6 +104,8 @@
             Navigation.NavigateTo(AuthSession.BuildLoginUrl());
             return;
         }
+
+        await WorkContext.InitializeAsync();
 
         _ready = true;
         StateHasChanged();
@@ -121,6 +138,34 @@
         InvokeAsync(StateHasChanged);
     }
 
+    // Switching reloads the page, so ask first on create/edit pages (unsaved input would be lost)
+    private async Task<bool> _confirmSwitch()
+    {
+        var path = new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/');
+        var editing = path.EndsWith("/create", StringComparison.OrdinalIgnoreCase)
+                      || path.EndsWith("/edit", StringComparison.OrdinalIgnoreCase);
+        if (!editing) return true;
+
+        return await Confirm.ConfirmAsync(
+            "เปลี่ยนบริษัท / สาขา",
+            "ข้อมูลที่กรอกไว้และยังไม่บันทึกจะหายไป ต้องการเปลี่ยนใช่ไหม",
+            "เปลี่ยน");
+    }
+
+    private string _pageKey => $"{WorkContext.Version}|{new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/').ToLowerInvariant()}";
+
+    private int _lastVersion;
+
+    private void _onWorkContextChanged()
+    {
+        if (WorkContext.Version != _lastVersion)
+        {
+            _lastVersion = WorkContext.Version;
+            Toast.Success("เปลี่ยนสาขาแล้ว", $"{WorkContext.Company?.COMPANY_NAME} · {WorkContext.Branch?.BRANCH_NAME ?? "ไม่มีสาขา"}");
+        }
+        InvokeAsync(StateHasChanged);
+    }
+
     private async Task _handleLogout()
     {
         await AuthSession.SignOutAsync(redirectToLogin: false);
@@ -130,5 +175,6 @@
     public void Dispose()
     {
         Navigation.LocationChanged -= _onLocationChanged;
+        WorkContext.OnChange -= _onWorkContextChanged;
     }
 }

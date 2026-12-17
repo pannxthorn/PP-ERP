@@ -26,7 +26,7 @@
                     <line x1="12" y1="8" x2="12" y2="16" />
                     <line x1="8" y1="12" x2="16" y2="12" />
                 </svg>
-                @(CreateText ?? $"New {Title}")
+                @(CreateText ?? $"เพิ่ม{Title}")
             </a>
         }
     </div>
@@ -34,7 +34,7 @@
 
 <div class="pp-card pp-list-card">
     <div class="pp-card-header">
-        <div class="pp-card-title">@(ListTitle ?? $"All {Title}")</div>
+        <div class="pp-card-title">@(ListTitle ?? $"{Title}ทั้งหมด")</div>
         <div class="pp-card-toolbar">
             @if (ToolbarContent != null)
             {
@@ -47,7 +47,7 @@
                         <circle cx="11" cy="11" r="7" />
                         <line x1="21" y1="21" x2="16.65" y2="16.65" />
                     </svg>
-                    <input type="search" placeholder="@($"Search {Title}")" value="@_searchText" @oninput="_onSearch" />
+                    <input type="search" placeholder="@($"ค้นหา{Title}")" value="@_searchText" @oninput="_onSearch" />
                 </div>
             }
             <button type="button" class="pp-tool-btn pp-tool-teal" title="พิมพ์" @onclick="_print">
@@ -102,17 +102,17 @@
                         <div class="pp-empty">
                             @if (!string.IsNullOrWhiteSpace(_searchText))
                             {
-                                <div class="pp-empty-title">ไม่พบ @Title ที่ตรงกับ "@_searchText"</div>
+                                <div class="pp-empty-title">ไม่พบ@(Title)ที่ตรงกับ "@_searchText"</div>
                                 <div class="pp-empty-text">ลองใช้คำค้นอื่น หรือล้างคำค้นเพื่อดูทั้งหมด</div>
                                 <button type="button" class="btn btn-light btn-sm" @onclick="_clearSearch">ล้างคำค้น</button>
                             }
                             else
                             {
-                                <div class="pp-empty-title">@(EmptyText ?? $"ยังไม่มีข้อมูล {Title}")</div>
+                                <div class="pp-empty-title">@(EmptyText ?? $"ยังไม่มีข้อมูล{Title}")</div>
                                 @if (!string.IsNullOrEmpty(CreateUrl))
                                 {
                                     <div class="pp-empty-text">เพิ่มรายการแรกเพื่อเริ่มใช้งาน</div>
-                                    <a href="@CreateUrl" class="btn btn-teal btn-sm">@(CreateText ?? $"New {Title}")</a>
+                                    <a href="@CreateUrl" class="btn btn-teal btn-sm">@(CreateText ?? $"เพิ่ม{Title}")</a>
                                 }
                             }
                         </div>
@@ -166,10 +166,10 @@
     [Parameter] public bool IsLoading { get; set; } = false;
     [Parameter] public string Title { get; set; } = "List";
     [Parameter] public string? Breadcrumb { get; set; }
-    /// <summary>Card heading above the grid; defaults to "All {Title}".</summary>
+    /// <summary>Card heading above the grid; defaults to "{Title}ทั้งหมด".</summary>
     [Parameter] public string? ListTitle { get; set; }
     [Parameter] public string? CreateUrl { get; set; }
-    /// <summary>Text of the create button; defaults to "New {Title}".</summary>
+    /// <summary>Text of the create button; defaults to "เพิ่ม{Title}".</summary>
     [Parameter] public string? CreateText { get; set; }
     [Parameter] public bool AllowPaging { get; set; } = true;
     [Parameter] public bool AllowSorting { get; set; } = true;

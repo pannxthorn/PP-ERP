@@ -14,9 +14,9 @@
 @inject UomService UomService
 
 <InfoPage Title="@_getTitle()"
-          Breadcrumb="Master Data > Unit of Measure > ข้อมูลหน่วยนับ"
+          Breadcrumb="ข้อมูลหลัก > หน่วยนับ > ข้อมูลหน่วยนับ"
           Mode="@CurrentMode"
-          InfoLabel="Code#"
+          InfoLabel="รหัส"
           InfoValue="@Model.UOM_CODE"
           IsLoading="@IsLoading"
           OnSaveAsync="_handleSave"
@@ -30,27 +30,27 @@
             <div class="row g-3">
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("UOM_CODE")">
-                        <label class="form-label">UOM Code <span class="text-danger">*</span></label>
+                        <label class="form-label">รหัสหน่วยนับ <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.UOM_CODE" Readonly="@IsReadOnly" />
                     </div>
                     <FieldError Errors="_errors" Key="UOM_CODE" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field @_errors.Css("UOM_NAME")">
-                        <label class="form-label">UOM Name <span class="text-danger">*</span></label>
+                        <label class="form-label">ชื่อหน่วยนับ <span class="text-danger">*</span></label>
                         <SfTextBox @bind-Value="Model.UOM_NAME" Readonly="@IsReadOnly" />
                     </div>
                     <FieldError Errors="_errors" Key="UOM_NAME" />
                 </div>
                 <div class="col-md-3">
                     <div class="pp-field">
-                        <label class="form-label">UOM Name (EN)</label>
+                        <label class="form-label">ชื่อหน่วยนับ (อังกฤษ)</label>
                         <SfTextBox @bind-Value="Model.UOM_NAME_ENG" Readonly="@IsReadOnly" />
                     </div>
                 </div>
                 <div class="col-md-12">
                     <div class="pp-field">
-                        <label class="form-label">Comment</label>
+                        <label class="form-label">หมายเหตุ</label>
                         <SfTextBox @bind-Value="Model.COMMENTS" Readonly="@IsReadOnly" Multiline="true" />
                     </div>
                 </div>
@@ -141,8 +141,8 @@
     private async Task<bool> _handleSave()
     {
         _errors.Clear();
-        _errors.Require("UOM_CODE", Model.UOM_CODE, "UOM Code");
-        _errors.Require("UOM_NAME", Model.UOM_NAME, "UOM Name");
+        _errors.Require("UOM_CODE", Model.UOM_CODE, "รหัสหน่วยนับ");
+        _errors.Require("UOM_NAME", Model.UOM_NAME, "ชื่อหน่วยนับ");
         if (_errors.Any)
         {
             Toast.Error("ยังบันทึกไม่ได้", "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");
@@ -166,9 +166,10 @@
         return false;
     }
 
+    // Go to the /edit URL so the address bar matches the mode (refresh/back keep it)
     private void _handleEdit()
     {
-        CurrentMode = PageMode.Edit;
+        Navigation.NavigateTo($"/uom/{Id}/edit");
     }
 
     private async Task _handleDelete()
