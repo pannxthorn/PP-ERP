@@ -21,6 +21,7 @@ namespace PP_ERP.Infrastructure
         public DbSet<FLEX_ITEM> FLEX_ITEM { get; set; }
         public DbSet<PURCHASE_ORDER> PURCHASE_ORDER { get; set; }
         public DbSet<VENDOR> VENDOR { get; set; }
+        public DbSet<DOCUMENT_RUNNING> DOCUMENT_RUNNING { get; set; }
 
         #endregion [Entities]
 

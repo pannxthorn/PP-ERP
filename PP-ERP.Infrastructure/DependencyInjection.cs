@@ -26,6 +26,7 @@ namespace PP_ERP.Infrastructure
                 configuration.GetSection(AzureStorageOptions.SectionName));
             services.AddScoped<IBlobStorageService, BlobStorageService>();
             services.AddScoped<IImageProcessingService, ImageProcessingService>();
+            services.AddScoped<IDocumentNumberService, DocumentNumberService>();
 
             return services;
         }
