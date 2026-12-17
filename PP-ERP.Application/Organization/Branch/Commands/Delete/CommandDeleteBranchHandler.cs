@@ -1,3 +1,4 @@
+using PP_ERP.Application.Interfaces;
 using MediatR;
 using PP_ERP.Application.UnitOfWork;
 
@@ -6,10 +7,12 @@ namespace PP_ERP.Application.Organization.Branch
     public class CommandDeleteBranchHandler : IRequestHandler<CommandDeleteBranch, bool>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly ICurrentUserService _currentUser;
 
-        public CommandDeleteBranchHandler(IUnitOfWork unitOfWork)
+        public CommandDeleteBranchHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
         {
             _unitOfWork = unitOfWork;
+            _currentUser = currentUser;
         }
 
         public async Task<bool> Handle(CommandDeleteBranch request, CancellationToken cancellationToken)
@@ -21,7 +24,7 @@ namespace PP_ERP.Application.Organization.Branch
 
             entity.IS_DELETE = true;
             entity.IS_ACTIVE = false;
-            entity.LAST_UPDATE_ID = 1; // TODO: replace with actual user id
+            entity.LAST_UPDATE_ID = _currentUser.USER_ID;
             entity.LAST_UPDATE_DATE = DateTime.Now;
 
             _unitOfWork.Branch.Update(entity);

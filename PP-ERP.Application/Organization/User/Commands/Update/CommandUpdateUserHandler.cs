@@ -1,3 +1,5 @@
+using PP_ERP.Application.Exceptions;
+using PP_ERP.Application.Interfaces;
 using MediatR;
 using PP_ERP.Application.UnitOfWork;
 using PP_ERP.DTO.User;
@@ -7,10 +9,14 @@ namespace PP_ERP.Application.Organization.User
     public class CommandUpdateUserHandler : IRequestHandler<CommandUpdateUser, RESULT_USER_DTO?>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly ICurrentUserService _currentUser;
+        private readonly IPasswordHasher _passwordHasher;
 
-        public CommandUpdateUserHandler(IUnitOfWork unitOfWork)
+        public CommandUpdateUserHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPasswordHasher passwordHasher)
         {
             _unitOfWork = unitOfWork;
+            _currentUser = currentUser;
+            _passwordHasher = passwordHasher;
         }
 
         public async Task<RESULT_USER_DTO?> Handle(CommandUpdateUser request, CancellationToken cancellationToken)
@@ -21,18 +27,25 @@ namespace PP_ERP.Application.Organization.User
             if (entity == null) return null;
 
             var data = request.Data;
+            var username = data.USERNAME?.Trim();
+
+            if (string.IsNullOrEmpty(username))
+                throw new ValidationException("USERNAME is required.");
+
+            if (await _unitOfWork.User.AnyAsync(x => x.USERNAME == username && !x.IS_DELETE && x.USER_ID != request.USER_ID))
+                throw new ConflictException($"Username '{username}' is already in use.");
 
             entity.COMPANY_ID = data.COMPANY_ID;
             entity.BRANCH_ID = data.BRANCH_ID;
-            entity.USERNAME = data.USERNAME;
+            entity.USERNAME = username;
             entity.COMMENT = data.COMMENT;
             entity.IS_ACTIVE = data.IS_ACTIVE;
-            entity.LAST_UPDATE_ID = 1; // TODO: replace with actual user id
+            entity.LAST_UPDATE_ID = _currentUser.USER_ID;
             entity.LAST_UPDATE_DATE = DateTime.Now;
 
             if (!string.IsNullOrEmpty(data.PASSWORD))
             {
-                entity.PASSWORD = data.PASSWORD;
+                entity.PASSWORD = _passwordHasher.Hash(data.PASSWORD);
             }
 
             _unitOfWork.User.Update(entity);

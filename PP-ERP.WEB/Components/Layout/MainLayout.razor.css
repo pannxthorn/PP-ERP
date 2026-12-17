@@ -101,3 +101,9 @@ main {
         right: 0.75rem;
         top: 0.5rem;
     }
+
+.current-user {
+    color: #181c32;
+    font-size: 0.875rem;
+    font-weight: 600;
+}

@@ -1,3 +1,5 @@
+using PP_ERP.Application.Exceptions;
+using PP_ERP.Application.Interfaces;
 using MediatR;
 using PP_ERP.Application.UnitOfWork;
 using PP_ERP.Domain.Entities;
@@ -8,28 +10,42 @@ namespace PP_ERP.Application.Organization.User
     public class CommandCreateUserHandler : IRequestHandler<CommandCreateUser, RESULT_USER_DTO>
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly ICurrentUserService _currentUser;
+        private readonly IPasswordHasher _passwordHasher;
 
-        public CommandCreateUserHandler(IUnitOfWork unitOfWork)
+        public CommandCreateUserHandler(IUnitOfWork unitOfWork, ICurrentUserService currentUser, IPasswordHasher passwordHasher)
         {
             _unitOfWork = unitOfWork;
+            _currentUser = currentUser;
+            _passwordHasher = passwordHasher;
         }
 
         public async Task<RESULT_USER_DTO> Handle(CommandCreateUser request, CancellationToken cancellationToken)
         {
             var data = request.Data;
+            var username = data.USERNAME?.Trim();
+
+            if (string.IsNullOrEmpty(username))
+                throw new ValidationException("USERNAME is required.");
+
+            if (string.IsNullOrEmpty(data.PASSWORD))
+                throw new ValidationException("PASSWORD is required.");
+
+            if (await _unitOfWork.User.AnyAsync(x => x.USERNAME == username && !x.IS_DELETE))
+                throw new ConflictException($"Username '{username}' is already in use.");
 
             var entity = new SYS_USER
             {
                 COMPANY_ID = data.COMPANY_ID,
                 BRANCH_ID = data.BRANCH_ID,
-                USERNAME = data.USERNAME,
-                PASSWORD = data.PASSWORD ?? string.Empty,
+                USERNAME = username,
+                PASSWORD = _passwordHasher.Hash(data.PASSWORD),
                 COMMENT = data.COMMENT,
                 IS_ACTIVE = data.IS_ACTIVE,
                 IS_DELETE = false,
-                CREATED_BY_ID = 1, // TODO: replace with actual user id
+                CREATED_BY_ID = _currentUser.USER_ID,
                 CREATED_DATE = DateTime.Now,
-                LAST_UPDATE_ID = 1,
+                LAST_UPDATE_ID = _currentUser.USER_ID,
                 LAST_UPDATE_DATE = DateTime.Now,
                 ROW_UN = Guid.NewGuid()
             };
