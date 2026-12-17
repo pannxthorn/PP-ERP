@@ -36,6 +36,8 @@ Clean Architecture .NET 8 solution with 6 projects across 4 layers:
 - `UnitOfWork/IUnitOfWork.cs` — Exposes typed repository properties (`Company`, `Branch`, `Flex`, `FlexItem`, `User`, `Role`, `RolePermission`, `UserRole`) plus transaction management
 - `Organization/{Entity}/Queries|Commands/` — MediatR handlers organized by domain area then by operation type
 - `Interfaces/IBlobStorageService.cs` — File storage abstraction (upload/delete/list, public & private containers, CDN support)
+- `Interfaces/IDocumentNumberService.cs` — Auto document numbers (`GenerateAsync(companyId, branchId, documentType, documentDate, userId)`), implemented in Infrastructure with a row-locked (`UPDLOCK, HOLDLOCK`) counter in `DOCUMENT_RUNNING` keyed by company/branch/type/period. Call it inside `IUnitOfWork.ExecuteInTransactionAsync` so the number is reserved with the document. Format tokens: `{PREFIX} {BRANCH} {YYYY} {YY} {BYYYY} {BYY} {MM} {DD} {RUNNING}`; default `{PREFIX}{YY}{MM}-{RUNNING}`, 4 digits, monthly reset
+- `Common/DocumentTypes.cs` — Document type codes (PR, PO, GR, QT, IV, RC), reset types, and `DocumentStatus` FLEX codes (`DOCUMENT_STATUS`: DRAFT/APPROVED/CLOSED/CANCELLED, seeded by migration)
 - `Upload/Commands/CommandUploadImage` — MediatR command that chains image resize → blob upload; exposed at `api/upload/image`
 
 No MediatR pipeline behaviors are registered (no validation, logging, or transaction behaviors).

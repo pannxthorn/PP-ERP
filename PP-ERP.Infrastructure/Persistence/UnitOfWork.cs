@@ -24,6 +24,7 @@ namespace PP_ERP.Infrastructure.Persistence
         #region [Repository Instances]
         private IRepositories<BRANCH> _branch;
         private IRepositories<COMPANY> _company;
+        private IRepositories<DOCUMENT_RUNNING> _documentRunning;
         private IRepositories<FLEX> _flex;
         private IRepositories<FLEX_ITEM> _flexItem;
         private IRepositories<SYS_USER> _user;
@@ -42,6 +43,11 @@ namespace PP_ERP.Infrastructure.Persistence
         public IRepositories<COMPANY> Company
         {
             get { return _company ??= new Repositories<COMPANY>(_context); }
+        }
+
+        public IRepositories<DOCUMENT_RUNNING> DocumentRunning
+        {
+            get { return _documentRunning ??= new Repositories<DOCUMENT_RUNNING>(_context); }
         }
 
         public IRepositories<FLEX> Flex

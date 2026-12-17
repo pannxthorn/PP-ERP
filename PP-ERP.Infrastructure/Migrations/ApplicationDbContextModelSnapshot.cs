@@ -178,6 +178,83 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.ToTable("COMPANY", (string)null);
                 });
 
+            modelBuilder.Entity("PP_ERP.Domain.Entities.DOCUMENT_RUNNING", b =>
+                {
+                    b.Property<int>("DOCUMENT_RUNNING_ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DOCUMENT_RUNNING_ID"));
+
+                    b.Property<int>("BRANCH_ID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("COMPANY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CREATED_BY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CREATED_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DOCUMENT_TYPE")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("FORMAT")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IS_ACTIVE")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IS_DELETE")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("LAST_RUNNING_NO")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LAST_UPDATE_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LAST_UPDATE_ID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PERIOD")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("PREFIX")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("RESET_TYPE")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("ROW_UN")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
+                    b.Property<int>("RUNNING_LENGTH")
+                        .HasColumnType("int");
+
+                    b.HasKey("DOCUMENT_RUNNING_ID");
+
+                    b.HasIndex("BRANCH_ID");
+
+                    b.HasIndex("COMPANY_ID", "BRANCH_ID", "DOCUMENT_TYPE", "PERIOD")
+                        .IsUnique();
+
+                    b.ToTable("DOCUMENT_RUNNING", (string)null);
+                });
+
             modelBuilder.Entity("PP_ERP.Domain.Entities.FLEX", b =>
                 {
                     b.Property<int>("FLEX_ID")
@@ -407,13 +484,14 @@ namespace PP_ERP.Infrastructure.Migrations
 
                     b.HasIndex("BRANCH_ID");
 
-                    b.HasIndex("COMPANY_ID");
-
                     b.HasIndex("DOCUMENT_STATUS_ID");
 
                     b.HasIndex("PURCHASE_ORDER_NO");
 
                     b.HasIndex("VENDOR_ID");
+
+                    b.HasIndex("COMPANY_ID", "BRANCH_ID", "PURCHASE_ORDER_NO")
+                        .IsUnique();
 
                     b.ToTable("PURCHASE_ORDER", (string)null);
                 });
@@ -724,6 +802,25 @@ namespace PP_ERP.Infrastructure.Migrations
                         .HasForeignKey("COMPANY_ID")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("COMPANY");
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.DOCUMENT_RUNNING", b =>
+                {
+                    b.HasOne("PP_ERP.Domain.Entities.BRANCH", "BRANCH")
+                        .WithMany()
+                        .HasForeignKey("BRANCH_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PP_ERP.Domain.Entities.COMPANY", "COMPANY")
+                        .WithMany()
+                        .HasForeignKey("COMPANY_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BRANCH");
 
                     b.Navigation("COMPANY");
                 });

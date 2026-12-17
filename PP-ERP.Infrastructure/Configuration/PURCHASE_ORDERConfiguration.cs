@@ -95,6 +95,8 @@ namespace PP_ERP.Infrastructure.Configuration
 
             // Index
             builder.HasIndex(f => f.PURCHASE_ORDER_NO);
+            builder.HasIndex(f => new { f.COMPANY_ID, f.BRANCH_ID, f.PURCHASE_ORDER_NO })
+                .IsUnique();
 
             // Relationships
             builder.HasOne(f => f.COMPANY)
