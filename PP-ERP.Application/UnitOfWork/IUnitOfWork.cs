@@ -29,6 +29,12 @@ namespace PP_ERP.Application.UnitOfWork
         IRepositories<UOM> Uom { get; }
         IRepositories<PAYMENT_TERM> PaymentTerm { get; }
         IRepositories<PRODUCT> Product { get; }
+        IRepositories<PURCHASE_REQUEST> PurchaseRequest { get; }
+        IRepositories<PURCHASE_REQUEST_LINE> PurchaseRequestLine { get; }
+        IRepositories<PURCHASE_ORDER> PurchaseOrder { get; }
+        IRepositories<PURCHASE_ORDER_LINE> PurchaseOrderLine { get; }
+        IRepositories<GOODS_RECEIPT> GoodsReceipt { get; }
+        IRepositories<GOODS_RECEIPT_LINE> GoodsReceiptLine { get; }
 
         #endregion [Repository]
 

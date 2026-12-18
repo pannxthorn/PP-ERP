@@ -1,0 +1,79 @@
+@namespace PP_ERP.WEB.Components.Purchase
+@using PP_ERP.DTO.Purchase
+@using Syncfusion.Blazor.DropDowns
+
+@* สรุปยอดเงินท้ายเอกสาร: ส่วนลดท้ายบิล, ประเภท/อัตรา VAT และยอดสุทธิ (คำนวณด้วย PurchaseTotals เหมือน API) *@
+<div class="pp-doc-totals">
+    <div class="pp-doc-totals-row">
+        <span>รวมเป็นเงิน</span>
+        <strong>@Totals.SUB_TOTAL.ToString("N2")</strong>
+    </div>
+    <div class="pp-doc-totals-row">
+        <span>ส่วนลดท้ายบิล</span>
+        @if (ReadOnly)
+        {
+            <strong>@Totals.DISCOUNT.ToString("N2")</strong>
+        }
+        else
+        {
+            <SfNumericTextBox TValue="decimal" Value="@Discount" ValueChanged="@(async (decimal v) => { Discount = v; await DiscountChanged.InvokeAsync(v); await OnChanged.InvokeAsync(); })"
+                              Min="0" Format="N2" ShowSpinButton="false" CssClass="pp-doc-totals-input" />
+        }
+    </div>
+    <div class="pp-doc-totals-row">
+        <span>หลังหักส่วนลด</span>
+        <strong>@Totals.PRICE_AFTER_DISCOUNT.ToString("N2")</strong>
+    </div>
+    <div class="pp-doc-totals-row">
+        <span>ภาษีมูลค่าเพิ่ม</span>
+        @if (ReadOnly)
+        {
+            <span class="pp-doc-muted">@PurchaseVatTypes.GetName(VatType) @(VatType == PurchaseVatTypes.None ? "" : $"{VatRate:0.##}%")</span>
+        }
+        else
+        {
+            <div class="pp-doc-vat">
+                <SfDropDownList TValue="string" TItem="VatOption" Value="@VatType" DataSource="@_vatOptions"
+                                ValueChanged="@(async (string v) => { VatType = v; await VatTypeChanged.InvokeAsync(v); await OnChanged.InvokeAsync(); })"
+                                CssClass="pp-doc-totals-input">
+                    <DropDownListFieldSettings Text="NAME" Value="CODE" />
+                </SfDropDownList>
+                @if (VatType != PurchaseVatTypes.None)
+                {
+                    <SfNumericTextBox TValue="decimal" Value="@VatRate" ValueChanged="@(async (decimal v) => { VatRate = v; await VatRateChanged.InvokeAsync(v); await OnChanged.InvokeAsync(); })"
+                                      Min="0" Max="100" Format="0.##'%'" ShowSpinButton="false" CssClass="pp-doc-totals-rate" />
+                }
+            </div>
+        }
+    </div>
+    <div class="pp-doc-totals-row">
+        <span>มูลค่าก่อนภาษี</span>
+        <strong>@Totals.PRICE_BEFORE_VAT.ToString("N2")</strong>
+    </div>
+    <div class="pp-doc-totals-row">
+        <span>ภาษี (VAT)</span>
+        <strong>@Totals.VAT.ToString("N2")</strong>
+    </div>
+    <div class="pp-doc-totals-row pp-doc-grand">
+        <span>ยอดสุทธิ</span>
+        <strong>@Totals.GRAND_TOTAL.ToString("N2")</strong>
+    </div>
+</div>
+
+@code
+{
+    [Parameter] public PURCHASE_TOTALS_DTO Totals { get; set; } = new();
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public decimal Discount { get; set; }
+    [Parameter] public EventCallback<decimal> DiscountChanged { get; set; }
+    [Parameter] public string VatType { get; set; } = PurchaseVatTypes.Exclude;
+    [Parameter] public EventCallback<string> VatTypeChanged { get; set; }
+    [Parameter] public decimal VatRate { get; set; } = PurchaseVatTypes.DefaultRate;
+    [Parameter] public EventCallback<decimal> VatRateChanged { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private record VatOption(string CODE, string NAME);
+
+    private static readonly List<VatOption> _vatOptions = PurchaseVatTypes.All
+        .Select(x => new VatOption(x, PurchaseVatTypes.GetName(x))).ToList();
+}

@@ -1,0 +1,18 @@
+@namespace PP_ERP.WEB.Components.Purchase
+@using PP_ERP.DTO.Purchase
+@using PP_ERP.WEB.Services.Ui
+
+@* วันเวลาที่สร้าง / แก้ไข / อนุมัติเอกสาร *@
+<div class="pp-doc-audit">
+    <span>สร้างเมื่อ <strong>@ThaiDate.WithTime(Document.CREATED_DATE)</strong></span>
+    <span>แก้ไขล่าสุด <strong>@ThaiDate.WithTime(Document.LAST_UPDATE_DATE)</strong></span>
+    @if (Document.APPROVED_DATE != null)
+    {
+        <span>อนุมัติเมื่อ <strong>@ThaiDate.WithTime(Document.APPROVED_DATE)</strong></span>
+    }
+</div>
+
+@code
+{
+    [Parameter, EditorRequired] public RESULT_DOCUMENT_BASE_DTO Document { get; set; } = default!;
+}

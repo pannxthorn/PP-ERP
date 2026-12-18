@@ -30,6 +30,17 @@ namespace PP_ERP.Infrastructure.Configuration
             builder.Property(f => f.VENDOR_FULLNAME)
                 .HasMaxLength(300);
 
+            builder.Property(f => f.PURCHASE_REQUEST_NO)
+                .HasMaxLength(50);
+
+            builder.Property(f => f.REFERENCE_NO)
+                .HasMaxLength(100);
+
+            builder.Property(f => f.VAT_TYPE)
+                .HasMaxLength(20)
+                .IsRequired()
+                .HasDefaultValue("EXCLUDE");
+
             builder.Property(f => f.VAT_RATE)
                 .HasColumnType("decimal(18,4)");
 
@@ -112,6 +123,16 @@ namespace PP_ERP.Infrastructure.Configuration
             builder.HasOne(f => f.VENDOR)
                 .WithMany()
                 .HasForeignKey(f => f.VENDOR_ID)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(f => f.PURCHASE_REQUEST)
+                .WithMany()
+                .HasForeignKey(f => f.PURCHASE_REQUEST_ID)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(f => f.PAYMENT_TERM)
+                .WithMany()
+                .HasForeignKey(f => f.PAYMENT_TERM_ID)
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(f => f.DOCUMENT_STATUS)

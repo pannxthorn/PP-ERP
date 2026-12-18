@@ -19,6 +19,13 @@
         </div>
         <h2 id="pp-dialog-title" class="pp-dialog-title">@req.Title</h2>
         <p class="pp-dialog-text">@req.Message</p>
+        @if (req.AskReason)
+        {
+            <div class="pp-field pp-dialog-reason">
+                <label class="form-label">@req.ReasonLabel</label>
+                <textarea class="form-control" rows="2" @bind="req.Reason" @bind:event="oninput"></textarea>
+            </div>
+        }
         <div class="pp-dialog-actions">
             <button type="button" class="btn btn-light" @onclick="() => Confirm.Resolve(false)" @ref="_cancelBtn">@req.CancelText</button>
             <button type="button" class="btn @(req.Danger ? "btn-danger" : "btn-dark")" @onclick="() => Confirm.Resolve(true)">@req.ConfirmText</button>

@@ -1155,3 +1155,68 @@ a.pp-stat-light:hover { color: var(--pp-text-strong); }
 .pp-coverage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 14px; border-radius: var(--pp-radius-sm); background: var(--pp-rail); font-size: 0.85rem; }
 .pp-coverage-label { font-size: 0.72rem; font-weight: 600; color: var(--pp-muted); text-transform: uppercase; }
 .pp-coverage-item b { color: var(--pp-navy); font-weight: 600; margin-right: 6px; }
+
+/* =====================================================================
+   Purchase documents (PR / PO / GR): header + lines + totals
+   ===================================================================== */
+.pp-field-text { min-height: 32px; display: flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--pp-text); }
+.pp-dialog-reason { margin: -10px 0 20px; }
+.pp-dialog-reason textarea { border: 0; padding: 0; box-shadow: none; resize: vertical; }
+
+.pp-doc-lines-wrap { overflow-x: auto; border: 1px solid var(--pp-border); border-radius: var(--pp-radius-sm); background: var(--pp-surface); }
+.pp-doc-lines { width: 100%; min-width: 860px; border-collapse: collapse; font-size: 0.86rem; }
+.pp-doc-lines th {
+    padding: 9px 10px;
+    background: var(--pp-rail);
+    border-bottom: 1px solid var(--pp-border);
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--pp-muted);
+    white-space: nowrap;
+    text-align: left;
+}
+.pp-doc-lines td { padding: 6px 10px; border-bottom: 1px solid var(--pp-border); vertical-align: middle; }
+.pp-doc-lines tbody tr:last-child td { border-bottom: 0; }
+.pp-doc-lines tbody tr:hover td { background: var(--pp-hover); }
+.pp-doc-lines .col-no { width: 40px; text-align: center; color: var(--pp-muted); }
+.pp-doc-lines .col-product { min-width: 260px; }
+.pp-doc-lines .col-uom { width: 80px; color: var(--pp-muted); }
+.pp-doc-lines .col-num { width: 120px; text-align: right; white-space: nowrap; }
+.pp-doc-lines th.col-num { text-align: right; }
+.pp-doc-lines .col-remark { min-width: 150px; }
+.pp-doc-lines .col-action { width: 44px; text-align: center; }
+.pp-doc-lines .col-num .e-input-group input { text-align: right; }
+.pp-doc-lines .e-input-group, .pp-doc-lines .form-control-sm { border-color: var(--pp-border); }
+.pp-doc-lines-empty td { padding: 22px 10px !important; text-align: center; color: var(--pp-muted); }
+
+.pp-doc-product { display: flex; flex-direction: column; line-height: 1.3; }
+.pp-doc-product-code { font-size: 0.72rem; color: var(--pp-muted); }
+.pp-doc-amount { font-weight: 600; color: var(--pp-text-strong); }
+.pp-doc-muted { color: var(--pp-muted); }
+.pp-doc-done { color: var(--pp-success); font-weight: 600; }
+.pp-doc-invalid.e-input-group, .e-input-group.pp-doc-invalid { border-color: var(--pp-danger) !important; box-shadow: 0 0 0 0.15rem rgba(236, 76, 92, 0.12); }
+.pp-doc-add { margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; }
+
+.pp-doc-totals {
+    margin: 16px 0 0 auto;
+    width: 380px;
+    max-width: 100%;
+    padding: 12px 16px;
+    border: 1px solid var(--pp-border);
+    border-radius: var(--pp-radius-sm);
+    background: var(--pp-rail);
+}
+.pp-doc-totals-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; font-size: 0.88rem; }
+.pp-doc-totals-row > span:first-child { color: #5d6679; }
+.pp-doc-totals-row strong { font-weight: 600; color: var(--pp-text-strong); }
+.pp-doc-totals-input { max-width: 150px; }
+.pp-doc-totals-input.e-numerictextbox, .pp-doc-totals-input input.e-numerictextbox { text-align: right; }
+.pp-doc-vat { display: flex; gap: 6px; max-width: 210px; }
+.pp-doc-totals-rate { max-width: 70px; }
+.pp-doc-grand { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--pp-border-strong); }
+.pp-doc-grand strong { font-size: 1.15rem; color: var(--pp-navy); }
+.pp-doc-totals-compact { padding: 6px 16px; }
+.pp-doc-totals-compact .pp-doc-grand { margin: 0; padding: 6px 0; border: 0; }
+
+.pp-doc-audit { display: flex; flex-wrap: wrap; gap: 6px 24px; padding: 4px 2px 12px; font-size: 0.78rem; color: var(--pp-muted); }
+.pp-doc-audit strong { font-weight: 500; color: var(--pp-text); }

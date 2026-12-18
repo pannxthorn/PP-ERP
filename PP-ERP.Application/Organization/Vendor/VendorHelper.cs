@@ -62,7 +62,10 @@ namespace PP_ERP.Application.Organization.Vendor
 
         public static async Task EnsureCanDeleteAsync(IUnitOfWork unitOfWork, int id)
         {
-            await Task.CompletedTask;
+            var used = await unitOfWork.PurchaseOrder.AnyAsync(x => x.VENDOR_ID == id && !x.IS_DELETE)
+                       || await unitOfWork.GoodsReceipt.AnyAsync(x => x.VENDOR_ID == id && !x.IS_DELETE);
+            if (used)
+                throw new ConflictException("ลบผู้ขายไม่ได้ เพราะมีใบสั่งซื้อหรือใบรับสินค้าใช้งานอยู่ (ปิดใช้งานแทนได้)");
         }
 
         public static void Apply(VENDOR entity, PARAM_VENDOR_DTO data)

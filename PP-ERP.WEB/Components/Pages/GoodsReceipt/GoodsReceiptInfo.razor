@@ -1,0 +1,446 @@
+@page "/goods-receipt/create"
+@page "/goods-receipt/{Id}"
+@page "/goods-receipt/{Id}/edit"
+
+@using PP_ERP.DTO.Enums
+@using PP_ERP.DTO.Product
+@using PP_ERP.DTO.Purchase
+@using PP_ERP.DTO.GoodsReceipt
+@using PP_ERP.DTO.PurchaseOrder
+@using PP_ERP.DTO.Vendor
+@using PP_ERP.DTO.DocumentRunning
+@using PP_ERP.WEB.Services.Purchase
+@using PP_ERP.WEB.Services.Product
+@using PP_ERP.WEB.Services.Vendor
+@using PP_ERP.WEB.Services.DocumentRunning
+@using PP_ERP.WEB.Services.Ui
+@using Syncfusion.Blazor.Calendars
+@using Syncfusion.Blazor.DropDowns
+@inject NavigationManager Navigation
+@inject GoodsReceiptService GoodsReceiptService
+@inject PurchaseOrderService PurchaseOrderService
+@inject ProductService ProductService
+@inject VendorService VendorService
+@inject DocumentRunningService DocumentRunningService
+@inject ToastService Toast
+@inject ConfirmService Confirm
+
+<InfoPage Title="@_title"
+          Breadcrumb="จัดซื้อ > ใบรับสินค้า (GR)"
+          Mode="@CurrentMode"
+          InfoLabel="เลขที่"
+          InfoValue="@(Result?.GOODS_RECEIPT_NO ?? (_autoNo ? "สร้างอัตโนมัติ" : Model.GOODS_RECEIPT_NO))"
+          IsLoading="@IsLoading"
+          ShowEdit="@_isDraft"
+          OnSaveAsync="_handleSave"
+          TrackModel="@Model"
+          OnEdit="_handleEdit"
+          OnBack="_handleBack">
+
+    <ExtraActions>
+        @if (CurrentMode == PageMode.View && Result != null)
+        {
+            <PurchaseDocumentActions Status="@Result.DOCUMENT_STATUS_CODE"
+                                     OnApprove="_handleApprove"
+                                     OnCancel="_handleCancel"
+                                     OnDelete="_handleDelete" />
+        }
+    </ExtraActions>
+
+    <StatusContent>
+        <StatusBadge Status="@(Result?.DOCUMENT_STATUS_CODE ?? "DRAFT")" Text="@(Result?.DOCUMENT_STATUS_CODE == "APPROVED" ? "รับสินค้าแล้ว" : null)" />
+        @if (!string.IsNullOrEmpty(Result?.DOCUMENT_STATUS_REASON))
+        {
+            <span class="info-status-label">เหตุผล: @Result.DOCUMENT_STATUS_REASON</span>
+        }
+    </StatusContent>
+
+    <ChildContent>
+        <InfoSection Title="ข้อมูลใบรับสินค้า">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <CodeField Label="เลขที่ใบรับสินค้า" @bind-Value="Model.GOODS_RECEIPT_NO" IsAuto="@(_autoNo && CurrentMode == PageMode.Create)"
+                               ReadOnly="@(CurrentMode != PageMode.Create)" Errors="_errors" Key="NO" />
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field @_errors.Css("DATE")">
+                        <label class="form-label">วันที่รับสินค้า <span class="text-danger">*</span></label>
+                        <SfDatePicker TValue="DateTime" @bind-Value="Model.GOODS_RECEIPT_DATE" Format="dd/MM/yyyy" Readonly="@IsReadOnly" ShowClearButton="false" />
+                    </div>
+                    <FieldError Errors="_errors" Key="DATE" />
+                </div>
+                <div class="col-md-6">
+                    <div class="pp-field">
+                        <label class="form-label">อ้างอิงใบสั่งซื้อ</label>
+                        @if (IsReadOnly)
+                        {
+                            <div class="pp-field-text">
+                                @if (Result?.PURCHASE_ORDER_ID != null)
+                                {
+                                    <a class="pp-link" href="/purchase-order/@Result.PURCHASE_ORDER_ID">@Result.PURCHASE_ORDER_NO</a>
+                                }
+                                else
+                                {
+                                    <span class="pp-doc-muted">ไม่อ้างอิง (รับสินค้าโดยไม่มีใบสั่งซื้อ)</span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <SfDropDownList TValue="int?" TItem="RefOption" Value="@Model.PURCHASE_ORDER_ID"
+                                            ValueChanged="@((int? id) => _onOrderChanged(id))"
+                                            DataSource="@_orderOptions" Placeholder="ไม่อ้างอิง (เลือกเพื่อดึงรายการที่ค้างรับ)"
+                                            AllowFiltering="true" ShowClearButton="true"
+                                            FilterType="Syncfusion.Blazor.DropDowns.FilterType.Contains">
+                                <DropDownListFieldSettings Text="TEXT" Value="ID" />
+                            </SfDropDownList>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="pp-field @_errors.Css("VENDOR")">
+                        <label class="form-label">ผู้ขาย <span class="text-danger">*</span></label>
+                        @if (IsReadOnly)
+                        {
+                            <div class="pp-field-text">@Result?.VENDOR_CODE · @Result?.VENDOR_FULLNAME</div>
+                        }
+                        else
+                        {
+                            <SfDropDownList TValue="int" TItem="RefOption" Value="@Model.VENDOR_ID"
+                                            ValueChanged="@((int id) => Model.VENDOR_ID = id)"
+                                            DataSource="@_vendorOptions" Placeholder="เลือกผู้ขาย" AllowFiltering="true"
+                                            FilterType="Syncfusion.Blazor.DropDowns.FilterType.Contains"
+                                            Enabled="@(Model.PURCHASE_ORDER_ID == null)">
+                                <DropDownListFieldSettings Text="TEXT" Value="ID" />
+                            </SfDropDownList>
+                        }
+                    </div>
+                    <FieldError Errors="_errors" Key="VENDOR" />
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">เลขที่ใบส่งของ/ใบกำกับภาษี</label>
+                        <SfTextBox @bind-Value="Model.VENDOR_INVOICE_NO" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">วันที่ใบส่งของ/ใบกำกับ</label>
+                        <SfDatePicker TValue="DateTime?" @bind-Value="Model.VENDOR_INVOICE_DATE" Format="dd/MM/yyyy" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="pp-field">
+                        <label class="form-label">หมายเหตุ</label>
+                        <SfTextBox @bind-Value="Model.REMARK" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+            </div>
+        </InfoSection>
+
+        <InfoSection Title="รายการสินค้าที่รับ">
+            <PurchaseLineEditor Lines="@Model.LINES"
+                                Products="@Products"
+                                ReadOnly="@IsReadOnly"
+                                RefLabel="ค้างรับใน PO"
+                                InvalidRows="@_invalidRows"
+                                OnChanged="StateHasChanged" />
+            <FieldError Errors="_errors" Key="LINES" />
+            <PurchaseTotalsPanel Totals="@_totals" ReadOnly="@IsReadOnly"
+                                 @bind-Discount="Model.DISCOUNT" @bind-VatType="Model.VAT_TYPE" @bind-VatRate="Model.VAT_RATE"
+                                 OnChanged="StateHasChanged" />
+        </InfoSection>
+
+        @if (Result != null)
+        {
+            <PurchaseDocumentAudit Document="@Result" />
+        }
+    </ChildContent>
+</InfoPage>
+
+@code
+{
+    [Parameter] public string? Id { get; set; }
+    /// <summary>/goods-receipt/create?fromPo=5 = รับสินค้าตามใบสั่งซื้อ</summary>
+    [SupplyParameterFromQuery(Name = "fromPo")] public int? FromPo { get; set; }
+
+    private record RefOption(int ID, string TEXT);
+
+    private PARAM_GOODS_RECEIPT_DTO Model { get; set; } = new();
+    private RESULT_GOODS_RECEIPT_DTO? Result { get; set; }
+    private List<RESULT_PRODUCT_DTO> Products { get; set; } = new();
+    private List<RefOption> _vendorOptions = new();
+    private List<RefOption> _orderOptions = new();
+    private PageMode CurrentMode { get; set; }
+    private bool IsLoading { get; set; }
+    private bool _autoNo;
+    private HashSet<int> _invalidRows = new();
+    private readonly FormErrors _errors = new();
+
+    private bool IsReadOnly => CurrentMode == PageMode.View;
+    private bool _isDraft => Result == null || Result.DOCUMENT_STATUS_CODE == "DRAFT";
+
+    private PURCHASE_TOTALS_DTO _totals => PurchaseTotals.Calculate(
+        Model.LINES.Select(l => PurchaseTotals.LineAmount(l.QTY, l.UNIT_PRICE, l.DISCOUNT)), Model.DISCOUNT, Model.VAT_TYPE, Model.VAT_RATE);
+
+    private string _title => CurrentMode switch
+    {
+        PageMode.Create => "รับสินค้า",
+        PageMode.Edit => "แก้ไขใบรับสินค้า",
+        _ => "ใบรับสินค้า"
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _errors.Clear();
+        _invalidRows.Clear();
+        IsLoading = true;
+
+        var path = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath;
+        CurrentMode = string.IsNullOrEmpty(Id) ? PageMode.Create
+            : path.EndsWith("/edit", StringComparison.OrdinalIgnoreCase) ? PageMode.Edit : PageMode.View;
+
+        await _loadLookups();
+
+        if (CurrentMode == PageMode.Create)
+        {
+            Result = null;
+            Model = new PARAM_GOODS_RECEIPT_DTO();
+            if (FromPo is int orderId)
+                await _pullOrder(orderId);
+        }
+        else
+        {
+            await _load();
+        }
+
+        IsLoading = false;
+    }
+
+    private async Task _loadLookups()
+    {
+        _autoNo = await DocumentRunningService.IsAuto(DocumentRunningCatalog.GR);
+
+        var products = await ProductService.GetAllProduct();
+        Products = products.IS_SUCCESS && products.DATA != null ? products.DATA : new();
+
+        var vendors = await VendorService.GetAllVendor();
+        _vendorOptions = vendors.IS_SUCCESS && vendors.DATA != null
+            ? vendors.DATA.Select(v => new RefOption(v.VENDOR_ID, $"{v.VENDOR_CODE} · {v.VENDOR_FULLNAME ?? v.VENDOR_NAME}")).ToList()
+            : new();
+
+        _orderOptions = new();
+        if (CurrentMode != PageMode.View)
+        {
+            var pending = await PurchaseOrderService.GetPending();
+            if (pending.IS_SUCCESS && pending.DATA != null)
+                _orderOptions = pending.DATA.Select(_orderOption).ToList();
+        }
+    }
+
+    private static RefOption _orderOption(RESULT_PURCHASE_ORDER_DTO po)
+        => new(po.PURCHASE_ORDER_ID, $"{po.PURCHASE_ORDER_NO} · {po.VENDOR_FULLNAME} · {ThaiDate.Short(po.PURCHASE_ORDER_DATE)}");
+
+    private async Task _load()
+    {
+        if (!int.TryParse(Id, out var id)) return;
+
+        var response = await GoodsReceiptService.GetById(id);
+        if (!response.IS_SUCCESS || response.DATA == null)
+        {
+            Toast.Error("เปิดใบรับสินค้าไม่ได้", await ApiError.DescribeAsync(response));
+            return;
+        }
+
+        _setResult(response.DATA);
+
+        if (CurrentMode == PageMode.Edit)
+        {
+            if (!_isDraft)
+            {
+                Toast.Error("แก้ไขไม่ได้", "แก้ไขได้เฉพาะใบรับสินค้าที่เป็นฉบับร่าง");
+                Navigation.NavigateTo($"/goods-receipt/{id}");
+                return;
+            }
+
+            if (Result!.PURCHASE_ORDER_ID is int orderId)
+            {
+                if (_orderOptions.All(o => o.ID != orderId))
+                    _orderOptions.Insert(0, new RefOption(orderId, Result.PURCHASE_ORDER_NO ?? orderId.ToString()));
+
+                var order = await PurchaseOrderService.GetById(orderId);
+                if (order.IS_SUCCESS && order.DATA != null)
+                    PurchaseLines.FillRemaining(Model.LINES, order.DATA.LINES);
+            }
+        }
+    }
+
+    private void _setResult(RESULT_GOODS_RECEIPT_DTO data)
+    {
+        Result = data;
+        Model = new PARAM_GOODS_RECEIPT_DTO
+        {
+            GOODS_RECEIPT_NO = data.GOODS_RECEIPT_NO,
+            GOODS_RECEIPT_DATE = data.GOODS_RECEIPT_DATE,
+            VENDOR_ID = data.VENDOR_ID,
+            PURCHASE_ORDER_ID = data.PURCHASE_ORDER_ID,
+            VENDOR_INVOICE_NO = data.VENDOR_INVOICE_NO,
+            VENDOR_INVOICE_DATE = data.VENDOR_INVOICE_DATE,
+            VAT_TYPE = data.VAT_TYPE,
+            VAT_RATE = data.VAT_RATE,
+            DISCOUNT = data.DISCOUNT,
+            REMARK = data.REMARK,
+            LINES = data.LINES.Select(PurchaseLines.ToParam).ToList()
+        };
+    }
+
+    // ---------------------------------------------------------------- pull from PO
+
+    private async Task _onOrderChanged(int? orderId)
+    {
+        if (orderId == Model.PURCHASE_ORDER_ID) return;
+
+        if (Model.LINES.Any(l => l.PRODUCT_ID > 0))
+        {
+            var message = orderId == null
+                ? "ยกเลิกการอ้างอิงใบสั่งซื้อ รายการที่ดึงมาจะถูกลบออก"
+                : "รายการสินค้าที่มีอยู่จะถูกแทนที่ด้วยรายการค้างรับจากใบสั่งซื้อที่เลือก";
+            if (!await Confirm.ConfirmAsync("เปลี่ยนใบสั่งซื้อที่อ้างอิง", message, "ตกลง"))
+            {
+                StateHasChanged();
+                return;
+            }
+        }
+
+        if (orderId is int id)
+        {
+            await _pullOrder(id);
+        }
+        else
+        {
+            Model.PURCHASE_ORDER_ID = null;
+            Model.DISCOUNT = 0;
+            Model.LINES = Model.LINES.Where(l => l.REF_LINE_ID == null).ToList();
+        }
+    }
+
+    private async Task _pullOrder(int orderId)
+    {
+        var response = await PurchaseOrderService.GetById(orderId);
+        if (!response.IS_SUCCESS || response.DATA == null)
+        {
+            Toast.Error("ดึงใบสั่งซื้อไม่ได้", await ApiError.DescribeAsync(response));
+            return;
+        }
+
+        var order = response.DATA;
+        if (order.DOCUMENT_STATUS_CODE != "APPROVED")
+        {
+            Toast.Error("ดึงใบสั่งซื้อไม่ได้", $"ใบสั่งซื้อ {order.PURCHASE_ORDER_NO} ยังไม่อนุมัติหรือปิดไปแล้ว");
+            return;
+        }
+
+        Model.PURCHASE_ORDER_ID = order.PURCHASE_ORDER_ID;
+        Model.VENDOR_ID = order.VENDOR_ID;
+        Model.VAT_TYPE = order.VAT_TYPE;
+        Model.VAT_RATE = order.VAT_RATE;
+        if (_orderOptions.All(o => o.ID != order.PURCHASE_ORDER_ID))
+            _orderOptions.Insert(0, _orderOption(order));
+
+        Model.LINES = PurchaseLines.FromSource(order.LINES, keepDiscount: true);
+
+        // ส่วนลดท้ายบิลคิดตามสัดส่วนมูลค่าที่รับ
+        var pulled = Model.LINES.Sum(l => PurchaseTotals.LineAmount(l.QTY, l.UNIT_PRICE, l.DISCOUNT));
+        Model.DISCOUNT = order.SUB_TOTAL > 0 ? Math.Round(order.DISCOUNT * pulled / order.SUB_TOTAL, 2) : 0;
+
+        if (Model.LINES.Count == 0)
+            Toast.Error("ไม่มีรายการให้รับ", $"ใบสั่งซื้อ {order.PURCHASE_ORDER_NO} รับสินค้าครบแล้ว");
+    }
+
+    // ---------------------------------------------------------------- save & actions
+
+    private async Task<bool> _handleSave()
+    {
+        _errors.Clear();
+        if (!_autoNo && CurrentMode == PageMode.Create)
+            _errors.Require("NO", Model.GOODS_RECEIPT_NO, "เลขที่ใบรับสินค้า");
+        if (Model.GOODS_RECEIPT_DATE == default)
+            _errors.Set("DATE", "กรุณาระบุวันที่");
+        if (Model.VENDOR_ID <= 0)
+            _errors.Set("VENDOR", "กรุณาเลือกผู้ขาย");
+        _invalidRows = PurchaseLines.Validate(Model.LINES, _errors);
+        if (_errors.Any)
+        {
+            Toast.Error("ยังบันทึกไม่ได้", _errors["LINES"] ?? "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");
+            return false;
+        }
+
+        var isCreate = CurrentMode == PageMode.Create;
+        int.TryParse(Id, out var id);
+        var response = isCreate
+            ? await GoodsReceiptService.Create(Model)
+            : await GoodsReceiptService.Update(id, Model);
+
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            Toast.Success(isCreate ? "บันทึกใบรับสินค้าแล้ว" : "บันทึกการแก้ไขแล้ว", response.DATA.GOODS_RECEIPT_NO);
+            Navigation.NavigateTo($"/goods-receipt/{response.DATA.GOODS_RECEIPT_ID}");
+            return true;
+        }
+
+        Toast.Error("บันทึกไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        return false;
+    }
+
+    private void _handleEdit() => Navigation.NavigateTo($"/goods-receipt/{Id}/edit");
+
+    private void _handleBack() => Navigation.NavigateTo("/goods-receipt");
+
+    private async Task _handleApprove()
+    {
+        if (Result == null) return;
+        if (!await Confirm.ConfirmAsync("ยืนยันรับสินค้า", $"ต้องการอนุมัติใบรับสินค้า {Result.GOODS_RECEIPT_NO} ใช่ไหม หลังอนุมัติถือว่ารับสินค้าเข้าแล้วและแก้ไขไม่ได้", "อนุมัติ"))
+            return;
+
+        await _applyAction(GoodsReceiptService.Approve(Result.GOODS_RECEIPT_ID), "อนุมัติรับสินค้าแล้ว");
+    }
+
+    private async Task _handleCancel()
+    {
+        if (Result == null) return;
+        var reason = await Confirm.PromptReasonAsync("ยกเลิกใบรับสินค้า",
+            $"ต้องการยกเลิกใบรับสินค้า {Result.GOODS_RECEIPT_NO} ใช่ไหม จำนวนที่รับแล้วในใบสั่งซื้อจะคืนกลับ", "ยกเลิกเอกสาร", "เหตุผลที่ยกเลิก");
+        if (reason == null) return;
+
+        await _applyAction(GoodsReceiptService.Cancel(Result.GOODS_RECEIPT_ID, reason), "ยกเลิกแล้ว");
+    }
+
+    private async Task _applyAction(Task<PP_ERP.DTO.BaseDTO.RESULT_REST_RESPONSE<RESULT_GOODS_RECEIPT_DTO>> call, string message)
+    {
+        var response = await call;
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            _setResult(response.DATA);
+            Toast.Success(message, response.DATA.GOODS_RECEIPT_NO);
+            return;
+        }
+
+        Toast.Error("ทำรายการไม่สำเร็จ", await ApiError.DescribeAsync(response));
+    }
+
+    private async Task _handleDelete()
+    {
+        if (Result == null) return;
+        if (!await Confirm.ConfirmDeleteAsync(Result.GOODS_RECEIPT_NO)) return;
+
+        var response = await GoodsReceiptService.Remove(Result.GOODS_RECEIPT_ID);
+        if (response.IS_SUCCESS)
+        {
+            Toast.Success("ลบแล้ว", Result.GOODS_RECEIPT_NO);
+            Navigation.NavigateTo("/goods-receipt");
+            return;
+        }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
+    }
+}

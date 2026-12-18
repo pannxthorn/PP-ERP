@@ -1,0 +1,80 @@
+@page "/purchase-request"
+@using PP_ERP.DTO.PurchaseRequest
+@using PP_ERP.WEB.Services.Purchase
+@using PP_ERP.WEB.Services.Ui
+@inject PurchaseRequestService PurchaseRequestService
+@inject ToastService Toast
+
+<ListPage TValue="RESULT_PURCHASE_REQUEST_DTO"
+          DataSource="@DataSource"
+          Title="ใบขอซื้อ"
+          Breadcrumb="จัดซื้อ > ใบขอซื้อ (PR)"
+          CreateUrl="/purchase-request/create"
+          CreateText="สร้างใบขอซื้อ"
+          IsLoading="@IsLoading"
+          ViewUrl="@(x => $"/purchase-request/{x.PURCHASE_REQUEST_ID}")"
+          EditUrl="@(x => $"/purchase-request/{x.PURCHASE_REQUEST_ID}/edit")"
+          CanEdit="@(x => x.DOCUMENT_STATUS_CODE == "DRAFT")"
+          CanDelete="@(x => x.DOCUMENT_STATUS_CODE == "DRAFT")"
+          ItemName="@(x => x.PURCHASE_REQUEST_NO)"
+          OnDelete="@((RESULT_PURCHASE_REQUEST_DTO x) => _handleDelete(x))">
+    <Columns>
+        <GridColumn Field="@nameof(RESULT_PURCHASE_REQUEST_DTO.PURCHASE_REQUEST_NO)" HeaderText="เลขที่" Width="150">
+            <Template>
+                @{
+                    var item = (context as RESULT_PURCHASE_REQUEST_DTO);
+                    if (item != null)
+                    {
+                        <a class="pp-link" href="/purchase-request/@item.PURCHASE_REQUEST_ID">@item.PURCHASE_REQUEST_NO</a>
+                    }
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_PURCHASE_REQUEST_DTO.PURCHASE_REQUEST_DATE)" HeaderText="วันที่" Width="120">
+            <Template>@ThaiDate.Short((context as RESULT_PURCHASE_REQUEST_DTO)?.PURCHASE_REQUEST_DATE)</Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_PURCHASE_REQUEST_DTO.REQUESTER_NAME)" HeaderText="ผู้ขอซื้อ" Width="170"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_PURCHASE_REQUEST_DTO.DEPARTMENT)" HeaderText="แผนก" Width="140"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_PURCHASE_REQUEST_DTO.REQUIRED_DATE)" HeaderText="วันที่ต้องการ" Width="130">
+            <Template>@ThaiDate.Short((context as RESULT_PURCHASE_REQUEST_DTO)?.REQUIRED_DATE)</Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_PURCHASE_REQUEST_DTO.TOTAL_AMOUNT)" HeaderText="ยอดประมาณการ" Width="140" Format="N2" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Right"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_PURCHASE_REQUEST_DTO.DOCUMENT_STATUS_CODE)" HeaderText="สถานะ" Width="120" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+            <Template><StatusBadge Status="@((context as RESULT_PURCHASE_REQUEST_DTO)?.DOCUMENT_STATUS_CODE)" /></Template>
+        </GridColumn>
+    </Columns>
+</ListPage>
+
+@code
+{
+    public List<RESULT_PURCHASE_REQUEST_DTO> DataSource { get; set; } = new();
+    public bool IsLoading { get; set; } = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = true;
+        var response = await PurchaseRequestService.GetAll();
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            DataSource = response.DATA;
+        }
+        else
+        {
+            Toast.Error("โหลดใบขอซื้อไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        }
+        IsLoading = false;
+    }
+
+    private async Task _handleDelete(RESULT_PURCHASE_REQUEST_DTO item)
+    {
+        var response = await PurchaseRequestService.Remove(item.PURCHASE_REQUEST_ID);
+        if (response.IS_SUCCESS)
+        {
+            DataSource = DataSource.Where(x => x.PURCHASE_REQUEST_ID != item.PURCHASE_REQUEST_ID).ToList();
+            Toast.Success("ลบแล้ว", item.PURCHASE_REQUEST_NO);
+            return;
+        }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
+    }
+}

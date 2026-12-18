@@ -1,0 +1,303 @@
+@page "/purchase-request/create"
+@page "/purchase-request/{Id}"
+@page "/purchase-request/{Id}/edit"
+
+@using PP_ERP.DTO.Enums
+@using PP_ERP.DTO.Product
+@using PP_ERP.DTO.Purchase
+@using PP_ERP.DTO.PurchaseRequest
+@using PP_ERP.DTO.DocumentRunning
+@using PP_ERP.WEB.Services.Purchase
+@using PP_ERP.WEB.Services.Product
+@using PP_ERP.WEB.Services.DocumentRunning
+@using PP_ERP.WEB.Services.Ui
+@using Syncfusion.Blazor.Calendars
+@inject NavigationManager Navigation
+@inject PurchaseRequestService PurchaseRequestService
+@inject ProductService ProductService
+@inject DocumentRunningService DocumentRunningService
+@inject ToastService Toast
+@inject ConfirmService Confirm
+
+<InfoPage Title="@_title"
+          Breadcrumb="จัดซื้อ > ใบขอซื้อ (PR)"
+          Mode="@CurrentMode"
+          InfoLabel="เลขที่"
+          InfoValue="@(Result?.PURCHASE_REQUEST_NO ?? (_autoNo ? "สร้างอัตโนมัติ" : Model.PURCHASE_REQUEST_NO))"
+          IsLoading="@IsLoading"
+          ShowEdit="@_isDraft"
+          OnSaveAsync="_handleSave"
+          TrackModel="@Model"
+          OnEdit="_handleEdit"
+          OnBack="_handleBack">
+
+    <ExtraActions>
+        @if (CurrentMode == PageMode.View && Result != null)
+        {
+            <PurchaseDocumentActions Status="@Result.DOCUMENT_STATUS_CODE"
+                                     NextText="สร้างใบสั่งซื้อ"
+                                     OnNext="@(() => Navigation.NavigateTo($"/purchase-order/create?fromPr={Result.PURCHASE_REQUEST_ID}"))"
+                                     OnApprove="_handleApprove"
+                                     OnClose="_handleClose"
+                                     OnCancel="_handleCancel"
+                                     OnDelete="_handleDelete" />
+        }
+    </ExtraActions>
+
+    <StatusContent>
+        <StatusBadge Status="@(Result?.DOCUMENT_STATUS_CODE ?? "DRAFT")" />
+        @if (!string.IsNullOrEmpty(Result?.DOCUMENT_STATUS_REASON))
+        {
+            <span class="info-status-label">เหตุผล: @Result.DOCUMENT_STATUS_REASON</span>
+        }
+    </StatusContent>
+
+    <ChildContent>
+        <InfoSection Title="ข้อมูลใบขอซื้อ">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <CodeField Label="เลขที่ใบขอซื้อ" @bind-Value="Model.PURCHASE_REQUEST_NO" IsAuto="@(_autoNo && CurrentMode == PageMode.Create)"
+                               ReadOnly="@(CurrentMode != PageMode.Create)" Errors="_errors" Key="NO" />
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field @_errors.Css("DATE")">
+                        <label class="form-label">วันที่ <span class="text-danger">*</span></label>
+                        <SfDatePicker TValue="DateTime" @bind-Value="Model.PURCHASE_REQUEST_DATE" Format="dd/MM/yyyy" Readonly="@IsReadOnly" ShowClearButton="false" />
+                    </div>
+                    <FieldError Errors="_errors" Key="DATE" />
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">วันที่ต้องการ</label>
+                        <SfDatePicker TValue="DateTime?" @bind-Value="Model.REQUIRED_DATE" Format="dd/MM/yyyy" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">ผู้ขอซื้อ</label>
+                        <SfTextBox @bind-Value="Model.REQUESTER_NAME" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">แผนก</label>
+                        <SfTextBox @bind-Value="Model.DEPARTMENT" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-9">
+                    <div class="pp-field">
+                        <label class="form-label">หมายเหตุ</label>
+                        <SfTextBox @bind-Value="Model.REMARK" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+            </div>
+        </InfoSection>
+
+        <InfoSection Title="รายการสินค้า">
+            <PurchaseLineEditor Lines="@Model.LINES"
+                                Products="@Products"
+                                ReadOnly="@IsReadOnly"
+                                ShowDiscount="false"
+                                PriceLabel="ราคาประมาณการ"
+                                Processed="@_processed"
+                                ProcessedLabel="สั่งซื้อแล้ว"
+                                InvalidRows="@_invalidRows"
+                                OnChanged="StateHasChanged" />
+            <FieldError Errors="_errors" Key="LINES" />
+            <div class="pp-doc-totals pp-doc-totals-compact">
+                <div class="pp-doc-totals-row pp-doc-grand">
+                    <span>ยอดประมาณการรวม</span>
+                    <strong>@_total.ToString("N2")</strong>
+                </div>
+            </div>
+        </InfoSection>
+
+        @if (Result != null)
+        {
+            <PurchaseDocumentAudit Document="@Result" />
+        }
+    </ChildContent>
+</InfoPage>
+
+@code
+{
+    [Parameter] public string? Id { get; set; }
+
+    private PARAM_PURCHASE_REQUEST_DTO Model { get; set; } = new();
+    private RESULT_PURCHASE_REQUEST_DTO? Result { get; set; }
+    private List<RESULT_PRODUCT_DTO> Products { get; set; } = new();
+    private PageMode CurrentMode { get; set; }
+    private bool IsLoading { get; set; }
+    private bool _autoNo;
+    private Dictionary<int, decimal>? _processed;
+    private HashSet<int> _invalidRows = new();
+    private readonly FormErrors _errors = new();
+
+    private bool IsReadOnly => CurrentMode == PageMode.View;
+    private bool _isDraft => Result == null || Result.DOCUMENT_STATUS_CODE == "DRAFT";
+    private decimal _total => Model.LINES.Sum(l => PurchaseTotals.LineAmount(l.QTY, l.UNIT_PRICE, 0));
+
+    private string _title => CurrentMode switch
+    {
+        PageMode.Create => "สร้างใบขอซื้อ",
+        PageMode.Edit => "แก้ไขใบขอซื้อ",
+        _ => "ใบขอซื้อ"
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _errors.Clear();
+        _invalidRows.Clear();
+        IsLoading = true;
+
+        _autoNo = await DocumentRunningService.IsAuto(DocumentRunningCatalog.PR);
+        var products = await ProductService.GetAllProduct();
+        Products = products.IS_SUCCESS && products.DATA != null ? products.DATA : new();
+
+        var path = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath;
+        if (string.IsNullOrEmpty(Id))
+        {
+            CurrentMode = PageMode.Create;
+            Result = null;
+            _processed = null;
+            Model = new PARAM_PURCHASE_REQUEST_DTO();
+        }
+        else
+        {
+            CurrentMode = path.EndsWith("/edit", StringComparison.OrdinalIgnoreCase) ? PageMode.Edit : PageMode.View;
+            await _load();
+        }
+
+        IsLoading = false;
+    }
+
+    private async Task _load()
+    {
+        if (!int.TryParse(Id, out var id)) return;
+
+        var response = await PurchaseRequestService.GetById(id);
+        if (!response.IS_SUCCESS || response.DATA == null)
+        {
+            Toast.Error("เปิดใบขอซื้อไม่ได้", await ApiError.DescribeAsync(response));
+            return;
+        }
+
+        _setResult(response.DATA);
+
+        // แก้ไขได้เฉพาะฉบับร่าง
+        if (CurrentMode == PageMode.Edit && !_isDraft)
+        {
+            Toast.Error("แก้ไขไม่ได้", "แก้ไขได้เฉพาะใบขอซื้อที่เป็นฉบับร่าง");
+            Navigation.NavigateTo($"/purchase-request/{id}");
+        }
+    }
+
+    private void _setResult(RESULT_PURCHASE_REQUEST_DTO data)
+    {
+        Result = data;
+        _processed = data.LINES.ToDictionary(l => l.LINE_ID, l => l.PROCESSED_QTY);
+        Model = new PARAM_PURCHASE_REQUEST_DTO
+        {
+            PURCHASE_REQUEST_NO = data.PURCHASE_REQUEST_NO,
+            PURCHASE_REQUEST_DATE = data.PURCHASE_REQUEST_DATE,
+            REQUIRED_DATE = data.REQUIRED_DATE,
+            REQUESTER_NAME = data.REQUESTER_NAME,
+            DEPARTMENT = data.DEPARTMENT,
+            REMARK = data.REMARK,
+            LINES = data.LINES.Select(PurchaseLines.ToParam).ToList()
+        };
+    }
+
+    private async Task<bool> _handleSave()
+    {
+        _errors.Clear();
+        if (!_autoNo && CurrentMode == PageMode.Create)
+            _errors.Require("NO", Model.PURCHASE_REQUEST_NO, "เลขที่ใบขอซื้อ");
+        if (Model.PURCHASE_REQUEST_DATE == default)
+            _errors.Set("DATE", "กรุณาระบุวันที่");
+        _invalidRows = PurchaseLines.Validate(Model.LINES, _errors);
+        if (_errors.Any)
+        {
+            Toast.Error("ยังบันทึกไม่ได้", _errors["LINES"] ?? "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");
+            return false;
+        }
+
+        var isCreate = CurrentMode == PageMode.Create;
+        int.TryParse(Id, out var id);
+        var response = isCreate
+            ? await PurchaseRequestService.Create(Model)
+            : await PurchaseRequestService.Update(id, Model);
+
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            Toast.Success(isCreate ? "สร้างใบขอซื้อแล้ว" : "บันทึกการแก้ไขแล้ว", response.DATA.PURCHASE_REQUEST_NO);
+            Navigation.NavigateTo($"/purchase-request/{response.DATA.PURCHASE_REQUEST_ID}");
+            return true;
+        }
+
+        Toast.Error("บันทึกไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        return false;
+    }
+
+    private void _handleEdit() => Navigation.NavigateTo($"/purchase-request/{Id}/edit");
+
+    private void _handleBack() => Navigation.NavigateTo("/purchase-request");
+
+    private async Task _handleApprove()
+    {
+        if (Result == null) return;
+        if (!await Confirm.ConfirmAsync("อนุมัติใบขอซื้อ", $"ต้องการอนุมัติใบขอซื้อ {Result.PURCHASE_REQUEST_NO} ใช่ไหม หลังอนุมัติจะแก้ไขไม่ได้ และนำไปเปิดใบสั่งซื้อได้", "อนุมัติ"))
+            return;
+
+        await _applyAction(PurchaseRequestService.Approve(Result.PURCHASE_REQUEST_ID), "อนุมัติแล้ว");
+    }
+
+    private async Task _handleClose()
+    {
+        if (Result == null) return;
+        var reason = await Confirm.PromptReasonAsync("ปิดใบขอซื้อ",
+            $"ปิดใบขอซื้อ {Result.PURCHASE_REQUEST_NO} เมื่อไม่ต้องสั่งซื้อส่วนที่เหลือแล้ว เอกสารที่ปิดจะดึงไปเปิดใบสั่งซื้อไม่ได้อีก", "ปิดเอกสาร", danger: false);
+        if (reason == null) return;
+
+        await _applyAction(PurchaseRequestService.Close(Result.PURCHASE_REQUEST_ID, reason), "ปิดเอกสารแล้ว");
+    }
+
+    private async Task _handleCancel()
+    {
+        if (Result == null) return;
+        var reason = await Confirm.PromptReasonAsync("ยกเลิกใบขอซื้อ",
+            $"ต้องการยกเลิกใบขอซื้อ {Result.PURCHASE_REQUEST_NO} ใช่ไหม เอกสารที่ยกเลิกแล้วจะกลับมาใช้ไม่ได้", "ยกเลิกเอกสาร", "เหตุผลที่ยกเลิก");
+        if (reason == null) return;
+
+        await _applyAction(PurchaseRequestService.Cancel(Result.PURCHASE_REQUEST_ID, reason), "ยกเลิกแล้ว");
+    }
+
+    private async Task _applyAction(Task<PP_ERP.DTO.BaseDTO.RESULT_REST_RESPONSE<RESULT_PURCHASE_REQUEST_DTO>> call, string message)
+    {
+        var response = await call;
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            _setResult(response.DATA);
+            Toast.Success(message, response.DATA.PURCHASE_REQUEST_NO);
+            return;
+        }
+
+        Toast.Error("ทำรายการไม่สำเร็จ", await ApiError.DescribeAsync(response));
+    }
+
+    private async Task _handleDelete()
+    {
+        if (Result == null) return;
+        if (!await Confirm.ConfirmDeleteAsync(Result.PURCHASE_REQUEST_NO)) return;
+
+        var response = await PurchaseRequestService.Remove(Result.PURCHASE_REQUEST_ID);
+        if (response.IS_SUCCESS)
+        {
+            Toast.Success("ลบแล้ว", Result.PURCHASE_REQUEST_NO);
+            Navigation.NavigateTo("/purchase-request");
+            return;
+        }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
+    }
+}

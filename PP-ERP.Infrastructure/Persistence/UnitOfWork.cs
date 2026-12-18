@@ -38,6 +38,12 @@ namespace PP_ERP.Infrastructure.Persistence
         private IRepositories<UOM> _uom;
         private IRepositories<PAYMENT_TERM> _paymentTerm;
         private IRepositories<PRODUCT> _product;
+        private IRepositories<PURCHASE_REQUEST> _purchaseRequest;
+        private IRepositories<PURCHASE_REQUEST_LINE> _purchaseRequestLine;
+        private IRepositories<PURCHASE_ORDER> _purchaseOrder;
+        private IRepositories<PURCHASE_ORDER_LINE> _purchaseOrderLine;
+        private IRepositories<GOODS_RECEIPT> _goodsReceipt;
+        private IRepositories<GOODS_RECEIPT_LINE> _goodsReceiptLine;
 
         #endregion [Repository instances]
 
@@ -120,6 +126,36 @@ namespace PP_ERP.Infrastructure.Persistence
         public IRepositories<PRODUCT> Product
         {
             get { return _product ??= new Repositories<PRODUCT>(_context); }
+        }
+
+        public IRepositories<PURCHASE_REQUEST> PurchaseRequest
+        {
+            get { return _purchaseRequest ??= new Repositories<PURCHASE_REQUEST>(_context); }
+        }
+
+        public IRepositories<PURCHASE_REQUEST_LINE> PurchaseRequestLine
+        {
+            get { return _purchaseRequestLine ??= new Repositories<PURCHASE_REQUEST_LINE>(_context); }
+        }
+
+        public IRepositories<PURCHASE_ORDER> PurchaseOrder
+        {
+            get { return _purchaseOrder ??= new Repositories<PURCHASE_ORDER>(_context); }
+        }
+
+        public IRepositories<PURCHASE_ORDER_LINE> PurchaseOrderLine
+        {
+            get { return _purchaseOrderLine ??= new Repositories<PURCHASE_ORDER_LINE>(_context); }
+        }
+
+        public IRepositories<GOODS_RECEIPT> GoodsReceipt
+        {
+            get { return _goodsReceipt ??= new Repositories<GOODS_RECEIPT>(_context); }
+        }
+
+        public IRepositories<GOODS_RECEIPT_LINE> GoodsReceiptLine
+        {
+            get { return _goodsReceiptLine ??= new Repositories<GOODS_RECEIPT_LINE>(_context); }
         }
         #endregion [Repository Properties]
 
