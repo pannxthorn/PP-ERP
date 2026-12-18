@@ -1,0 +1,78 @@
+@page "/goods-receipt"
+@using PP_ERP.DTO.GoodsReceipt
+@using PP_ERP.WEB.Services.Purchase
+@using PP_ERP.WEB.Services.Ui
+@inject GoodsReceiptService GoodsReceiptService
+@inject ToastService Toast
+
+<ListPage TValue="RESULT_GOODS_RECEIPT_DTO"
+          DataSource="@DataSource"
+          Title="ใบรับสินค้า"
+          Breadcrumb="จัดซื้อ > ใบรับสินค้า (GR)"
+          CreateUrl="/goods-receipt/create"
+          CreateText="รับสินค้า"
+          IsLoading="@IsLoading"
+          ViewUrl="@(x => $"/goods-receipt/{x.GOODS_RECEIPT_ID}")"
+          EditUrl="@(x => $"/goods-receipt/{x.GOODS_RECEIPT_ID}/edit")"
+          CanEdit="@(x => x.DOCUMENT_STATUS_CODE == "DRAFT")"
+          CanDelete="@(x => x.DOCUMENT_STATUS_CODE == "DRAFT")"
+          ItemName="@(x => x.GOODS_RECEIPT_NO)"
+          OnDelete="@((RESULT_GOODS_RECEIPT_DTO x) => _handleDelete(x))">
+    <Columns>
+        <GridColumn Field="@nameof(RESULT_GOODS_RECEIPT_DTO.GOODS_RECEIPT_NO)" HeaderText="เลขที่" Width="150">
+            <Template>
+                @{
+                    var item = (context as RESULT_GOODS_RECEIPT_DTO);
+                    if (item != null)
+                    {
+                        <a class="pp-link" href="/goods-receipt/@item.GOODS_RECEIPT_ID">@item.GOODS_RECEIPT_NO</a>
+                    }
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_GOODS_RECEIPT_DTO.GOODS_RECEIPT_DATE)" HeaderText="วันที่" Width="120">
+            <Template>@ThaiDate.Short((context as RESULT_GOODS_RECEIPT_DTO)?.GOODS_RECEIPT_DATE)</Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_GOODS_RECEIPT_DTO.VENDOR_FULLNAME)" HeaderText="ผู้ขาย" Width="220"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_GOODS_RECEIPT_DTO.PURCHASE_ORDER_NO)" HeaderText="อ้างอิงใบสั่งซื้อ" Width="140"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_GOODS_RECEIPT_DTO.VENDOR_INVOICE_NO)" HeaderText="เลขที่ใบส่งของ/ใบกำกับ" Width="160"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_GOODS_RECEIPT_DTO.GRAND_TOTAL)" HeaderText="ยอดสุทธิ" Width="140" Format="N2" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Right"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_GOODS_RECEIPT_DTO.DOCUMENT_STATUS_CODE)" HeaderText="สถานะ" Width="120" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+            <Template><StatusBadge Status="@((context as RESULT_GOODS_RECEIPT_DTO)?.DOCUMENT_STATUS_CODE)" /></Template>
+        </GridColumn>
+    </Columns>
+</ListPage>
+
+@code
+{
+    public List<RESULT_GOODS_RECEIPT_DTO> DataSource { get; set; } = new();
+    public bool IsLoading { get; set; } = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = true;
+        var response = await GoodsReceiptService.GetAll();
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            DataSource = response.DATA;
+        }
+        else
+        {
+            Toast.Error("โหลดใบรับสินค้าไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        }
+        IsLoading = false;
+    }
+
+    private async Task _handleDelete(RESULT_GOODS_RECEIPT_DTO item)
+    {
+        var response = await GoodsReceiptService.Remove(item.GOODS_RECEIPT_ID);
+        if (response.IS_SUCCESS)
+        {
+            DataSource = DataSource.Where(x => x.GOODS_RECEIPT_ID != item.GOODS_RECEIPT_ID).ToList();
+            Toast.Success("ลบแล้ว", item.GOODS_RECEIPT_NO);
+            return;
+        }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
+    }
+}

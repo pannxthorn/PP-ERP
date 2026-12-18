@@ -31,7 +31,11 @@
         }
         else
         {
-            @if (Mode == PageMode.View)
+            @if (ExtraActions != null)
+            {
+                @ExtraActions
+            }
+            @if (Mode == PageMode.View && ShowEdit)
             {
                 <button class="info-btn info-btn-edit" @onclick="OnEditClicked">
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
@@ -123,6 +127,10 @@ else
     [Parameter] public bool IsLoading { get; set; } = false;
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? ToolbarContent { get; set; }
+    /// <summary>Extra header buttons shown before the default Edit/Save/Close (e.g. Approve / Cancel on documents).</summary>
+    [Parameter] public RenderFragment? ExtraActions { get; set; }
+    /// <summary>false hides the Edit button in View mode (e.g. an approved document).</summary>
+    [Parameter] public bool ShowEdit { get; set; } = true;
     [Parameter] public RenderFragment? TabContent { get; set; }
     [Parameter] public RenderFragment? StatusContent { get; set; }
     [Parameter] public EventCallback OnSave { get; set; }

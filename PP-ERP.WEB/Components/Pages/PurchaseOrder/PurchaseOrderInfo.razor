@@ -1,0 +1,498 @@
+@page "/purchase-order/create"
+@page "/purchase-order/{Id}"
+@page "/purchase-order/{Id}/edit"
+
+@using PP_ERP.DTO.Enums
+@using PP_ERP.DTO.Product
+@using PP_ERP.DTO.Purchase
+@using PP_ERP.DTO.PurchaseOrder
+@using PP_ERP.DTO.PurchaseRequest
+@using PP_ERP.DTO.Vendor
+@using PP_ERP.DTO.PaymentTerm
+@using PP_ERP.DTO.DocumentRunning
+@using PP_ERP.WEB.Services.Purchase
+@using PP_ERP.WEB.Services.Product
+@using PP_ERP.WEB.Services.Vendor
+@using PP_ERP.WEB.Services.PaymentTerm
+@using PP_ERP.WEB.Services.DocumentRunning
+@using PP_ERP.WEB.Services.Ui
+@using Syncfusion.Blazor.Calendars
+@using Syncfusion.Blazor.DropDowns
+@inject NavigationManager Navigation
+@inject PurchaseOrderService PurchaseOrderService
+@inject PurchaseRequestService PurchaseRequestService
+@inject ProductService ProductService
+@inject VendorService VendorService
+@inject PaymentTermService PaymentTermService
+@inject DocumentRunningService DocumentRunningService
+@inject ToastService Toast
+@inject ConfirmService Confirm
+
+<InfoPage Title="@_title"
+          Breadcrumb="จัดซื้อ > ใบสั่งซื้อ (PO)"
+          Mode="@CurrentMode"
+          InfoLabel="เลขที่"
+          InfoValue="@(Result?.PURCHASE_ORDER_NO ?? (_autoNo ? "สร้างอัตโนมัติ" : Model.PURCHASE_ORDER_NO))"
+          IsLoading="@IsLoading"
+          ShowEdit="@_isDraft"
+          OnSaveAsync="_handleSave"
+          TrackModel="@Model"
+          OnEdit="_handleEdit"
+          OnBack="_handleBack">
+
+    <ExtraActions>
+        @if (CurrentMode == PageMode.View && Result != null)
+        {
+            <PurchaseDocumentActions Status="@Result.DOCUMENT_STATUS_CODE"
+                                     NextText="รับสินค้า"
+                                     OnNext="@(() => Navigation.NavigateTo($"/goods-receipt/create?fromPo={Result.PURCHASE_ORDER_ID}"))"
+                                     OnApprove="_handleApprove"
+                                     OnClose="_handleClose"
+                                     OnCancel="_handleCancel"
+                                     OnDelete="_handleDelete" />
+        }
+    </ExtraActions>
+
+    <StatusContent>
+        <StatusBadge Status="@(Result?.DOCUMENT_STATUS_CODE ?? "DRAFT")" />
+        @if (!string.IsNullOrEmpty(Result?.DOCUMENT_STATUS_REASON))
+        {
+            <span class="info-status-label">เหตุผล: @Result.DOCUMENT_STATUS_REASON</span>
+        }
+    </StatusContent>
+
+    <ChildContent>
+        <InfoSection Title="ข้อมูลใบสั่งซื้อ">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <CodeField Label="เลขที่ใบสั่งซื้อ" @bind-Value="Model.PURCHASE_ORDER_NO" IsAuto="@(_autoNo && CurrentMode == PageMode.Create)"
+                               ReadOnly="@(CurrentMode != PageMode.Create)" Errors="_errors" Key="NO" />
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field @_errors.Css("DATE")">
+                        <label class="form-label">วันที่ <span class="text-danger">*</span></label>
+                        <SfDatePicker TValue="DateTime" @bind-Value="Model.PURCHASE_ORDER_DATE" Format="dd/MM/yyyy" Readonly="@IsReadOnly" ShowClearButton="false" />
+                    </div>
+                    <FieldError Errors="_errors" Key="DATE" />
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">วันที่ส่งของ</label>
+                        <SfDatePicker TValue="DateTime?" @bind-Value="Model.DELIVERY_DATE" Format="dd/MM/yyyy" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">อ้างอิงใบขอซื้อ</label>
+                        @if (IsReadOnly)
+                        {
+                            <div class="pp-field-text">
+                                @if (Result?.PURCHASE_REQUEST_ID != null)
+                                {
+                                    <a class="pp-link" href="/purchase-request/@Result.PURCHASE_REQUEST_ID">@Result.PURCHASE_REQUEST_NO</a>
+                                }
+                                else
+                                {
+                                    <span class="pp-doc-muted">ไม่อ้างอิง</span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <SfDropDownList TValue="int?" TItem="RefOption" Value="@Model.PURCHASE_REQUEST_ID"
+                                            ValueChanged="@((int? id) => _onRequestChanged(id))"
+                                            DataSource="@_requestOptions" Placeholder="ไม่อ้างอิง (เลือกเพื่อดึงรายการ)"
+                                            AllowFiltering="true" ShowClearButton="true">
+                                <DropDownListFieldSettings Text="TEXT" Value="ID" />
+                            </SfDropDownList>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="pp-field @_errors.Css("VENDOR")">
+                        <label class="form-label">ผู้ขาย <span class="text-danger">*</span></label>
+                        @if (IsReadOnly)
+                        {
+                            <div class="pp-field-text">@Result?.VENDOR_CODE · @Result?.VENDOR_FULLNAME</div>
+                        }
+                        else
+                        {
+                            <SfDropDownList TValue="int" TItem="RefOption" Value="@Model.VENDOR_ID"
+                                            ValueChanged="@((int id) => _onVendorChanged(id))"
+                                            DataSource="@_vendorOptions" Placeholder="เลือกผู้ขาย" AllowFiltering="true"
+                                            FilterType="Syncfusion.Blazor.DropDowns.FilterType.Contains">
+                                <DropDownListFieldSettings Text="TEXT" Value="ID" />
+                            </SfDropDownList>
+                        }
+                    </div>
+                    <FieldError Errors="_errors" Key="VENDOR" />
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">เงื่อนไขการชำระเงิน</label>
+                        <SfDropDownList TValue="int?" TItem="RESULT_PAYMENT_TERM_DTO" Value="@Model.PAYMENT_TERM_ID"
+                                        ValueChanged="@((int? id) => _onPaymentTermChanged(id))"
+                                        DataSource="@PaymentTerms" Placeholder="-" ShowClearButton="true" Enabled="@(!IsReadOnly)">
+                            <DropDownListFieldSettings Text="PAYMENT_TERM_NAME" Value="PAYMENT_TERM_ID" />
+                        </SfDropDownList>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">เครดิต (วัน)</label>
+                        <SfNumericTextBox TValue="int" @bind-Value="Model.CREDIT_DAYS" Min="0" Format="N0" ShowSpinButton="false" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field">
+                        <label class="form-label">เลขที่อ้างอิง</label>
+                        <SfTextBox @bind-Value="Model.REFERENCE_NO" Readonly="@IsReadOnly" Placeholder="เช่น เลขที่ใบเสนอราคาของผู้ขาย" />
+                    </div>
+                </div>
+                <div class="col-md-9">
+                    <div class="pp-field">
+                        <label class="form-label">หมายเหตุ</label>
+                        <SfTextBox @bind-Value="Model.REMARK" Readonly="@IsReadOnly" />
+                    </div>
+                </div>
+            </div>
+        </InfoSection>
+
+        <InfoSection Title="รายการสินค้า">
+            <PurchaseLineEditor Lines="@Model.LINES"
+                                Products="@Products"
+                                ReadOnly="@IsReadOnly"
+                                RefLabel="คงเหลือใน PR"
+                                Processed="@_processed"
+                                ProcessedLabel="รับแล้ว"
+                                InvalidRows="@_invalidRows"
+                                OnChanged="StateHasChanged" />
+            <FieldError Errors="_errors" Key="LINES" />
+            <PurchaseTotalsPanel Totals="@_totals" ReadOnly="@IsReadOnly"
+                                 @bind-Discount="Model.DISCOUNT" @bind-VatType="Model.VAT_TYPE" @bind-VatRate="Model.VAT_RATE"
+                                 OnChanged="StateHasChanged" />
+        </InfoSection>
+
+        @if (Result != null)
+        {
+            <PurchaseDocumentAudit Document="@Result" />
+        }
+    </ChildContent>
+</InfoPage>
+
+@code
+{
+    [Parameter] public string? Id { get; set; }
+    /// <summary>/purchase-order/create?fromPr=5 = เปิดใบสั่งซื้อจากใบขอซื้อ</summary>
+    [SupplyParameterFromQuery(Name = "fromPr")] public int? FromPr { get; set; }
+
+    private record RefOption(int ID, string TEXT);
+
+    private PARAM_PURCHASE_ORDER_DTO Model { get; set; } = new();
+    private RESULT_PURCHASE_ORDER_DTO? Result { get; set; }
+    private List<RESULT_PRODUCT_DTO> Products { get; set; } = new();
+    private List<RESULT_VENDOR_DTO> Vendors { get; set; } = new();
+    private List<RESULT_PAYMENT_TERM_DTO> PaymentTerms { get; set; } = new();
+    private List<RefOption> _vendorOptions = new();
+    private List<RefOption> _requestOptions = new();
+    private PageMode CurrentMode { get; set; }
+    private bool IsLoading { get; set; }
+    private bool _autoNo;
+    private Dictionary<int, decimal>? _processed;
+    private HashSet<int> _invalidRows = new();
+    private readonly FormErrors _errors = new();
+
+    private bool IsReadOnly => CurrentMode == PageMode.View;
+    private bool _isDraft => Result == null || Result.DOCUMENT_STATUS_CODE == "DRAFT";
+
+    private PURCHASE_TOTALS_DTO _totals => PurchaseTotals.Calculate(
+        Model.LINES.Select(l => PurchaseTotals.LineAmount(l.QTY, l.UNIT_PRICE, l.DISCOUNT)), Model.DISCOUNT, Model.VAT_TYPE, Model.VAT_RATE);
+
+    private string _title => CurrentMode switch
+    {
+        PageMode.Create => "สร้างใบสั่งซื้อ",
+        PageMode.Edit => "แก้ไขใบสั่งซื้อ",
+        _ => "ใบสั่งซื้อ"
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _errors.Clear();
+        _invalidRows.Clear();
+        IsLoading = true;
+
+        var path = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath;
+        CurrentMode = string.IsNullOrEmpty(Id) ? PageMode.Create
+            : path.EndsWith("/edit", StringComparison.OrdinalIgnoreCase) ? PageMode.Edit : PageMode.View;
+
+        await _loadLookups();
+
+        if (CurrentMode == PageMode.Create)
+        {
+            Result = null;
+            _processed = null;
+            Model = new PARAM_PURCHASE_ORDER_DTO();
+            if (FromPr is int requestId)
+                await _pullRequest(requestId);
+        }
+        else
+        {
+            await _load();
+        }
+
+        IsLoading = false;
+    }
+
+    private async Task _loadLookups()
+    {
+        _autoNo = await DocumentRunningService.IsAuto(DocumentRunningCatalog.PO);
+
+        var products = await ProductService.GetAllProduct();
+        Products = products.IS_SUCCESS && products.DATA != null ? products.DATA : new();
+
+        var vendors = await VendorService.GetAllVendor();
+        Vendors = vendors.IS_SUCCESS && vendors.DATA != null ? vendors.DATA : new();
+        _vendorOptions = Vendors.Select(v => new RefOption(v.VENDOR_ID, $"{v.VENDOR_CODE} · {v.VENDOR_FULLNAME ?? v.VENDOR_NAME}")).ToList();
+
+        var terms = await PaymentTermService.GetAllPaymentTerm();
+        PaymentTerms = terms.IS_SUCCESS && terms.DATA != null ? terms.DATA : new();
+
+        _requestOptions = new();
+        if (CurrentMode != PageMode.View)
+        {
+            var pending = await PurchaseRequestService.GetPending();
+            if (pending.IS_SUCCESS && pending.DATA != null)
+                _requestOptions = pending.DATA.Select(_requestOption).ToList();
+        }
+    }
+
+    private static RefOption _requestOption(RESULT_PURCHASE_REQUEST_DTO pr)
+        => new(pr.PURCHASE_REQUEST_ID, $"{pr.PURCHASE_REQUEST_NO} · {ThaiDate.Short(pr.PURCHASE_REQUEST_DATE)}{(string.IsNullOrEmpty(pr.REQUESTER_NAME) ? "" : " · " + pr.REQUESTER_NAME)}");
+
+    private async Task _load()
+    {
+        if (!int.TryParse(Id, out var id)) return;
+
+        var response = await PurchaseOrderService.GetById(id);
+        if (!response.IS_SUCCESS || response.DATA == null)
+        {
+            Toast.Error("เปิดใบสั่งซื้อไม่ได้", await ApiError.DescribeAsync(response));
+            return;
+        }
+
+        _setResult(response.DATA);
+
+        if (CurrentMode == PageMode.Edit)
+        {
+            if (!_isDraft)
+            {
+                Toast.Error("แก้ไขไม่ได้", "แก้ไขได้เฉพาะใบสั่งซื้อที่เป็นฉบับร่าง");
+                Navigation.NavigateTo($"/purchase-order/{id}");
+                return;
+            }
+
+            // ใบขอซื้อที่ผูกอยู่อาจถูกปิดอัตโนมัติแล้ว (เพราะใบนี้ดึงครบ) จึงไม่อยู่ในรายการค้าง
+            if (Result!.PURCHASE_REQUEST_ID is int requestId)
+            {
+                if (_requestOptions.All(o => o.ID != requestId))
+                    _requestOptions.Insert(0, new RefOption(requestId, Result.PURCHASE_REQUEST_NO ?? requestId.ToString()));
+
+                var request = await PurchaseRequestService.GetById(requestId);
+                if (request.IS_SUCCESS && request.DATA != null)
+                    PurchaseLines.FillRemaining(Model.LINES, request.DATA.LINES);
+            }
+        }
+    }
+
+    private void _setResult(RESULT_PURCHASE_ORDER_DTO data)
+    {
+        Result = data;
+        _processed = data.LINES.ToDictionary(l => l.LINE_ID, l => l.PROCESSED_QTY);
+        Model = new PARAM_PURCHASE_ORDER_DTO
+        {
+            PURCHASE_ORDER_NO = data.PURCHASE_ORDER_NO,
+            PURCHASE_ORDER_DATE = data.PURCHASE_ORDER_DATE,
+            DELIVERY_DATE = data.DELIVERY_DATE,
+            VENDOR_ID = data.VENDOR_ID,
+            PURCHASE_REQUEST_ID = data.PURCHASE_REQUEST_ID,
+            PAYMENT_TERM_ID = data.PAYMENT_TERM_ID,
+            CREDIT_DAYS = data.CREDIT_DAYS,
+            REFERENCE_NO = data.REFERENCE_NO,
+            VAT_TYPE = data.VAT_TYPE,
+            VAT_RATE = data.VAT_RATE,
+            DISCOUNT = data.DISCOUNT,
+            REMARK = data.REMARK,
+            LINES = data.LINES.Select(PurchaseLines.ToParam).ToList()
+        };
+    }
+
+    // ---------------------------------------------------------------- pull from PR
+
+    private async Task _onRequestChanged(int? requestId)
+    {
+        if (requestId == Model.PURCHASE_REQUEST_ID) return;
+
+        if (Model.LINES.Count > 0 && Model.LINES.Any(l => l.PRODUCT_ID > 0))
+        {
+            var message = requestId == null
+                ? "ยกเลิกการอ้างอิงใบขอซื้อ รายการที่ดึงมาจะถูกลบออก"
+                : "รายการสินค้าที่มีอยู่จะถูกแทนที่ด้วยรายการจากใบขอซื้อที่เลือก";
+            if (!await Confirm.ConfirmAsync("เปลี่ยนใบขอซื้อที่อ้างอิง", message, "ตกลง"))
+            {
+                StateHasChanged();
+                return;
+            }
+        }
+
+        if (requestId is int id)
+        {
+            await _pullRequest(id);
+        }
+        else
+        {
+            Model.PURCHASE_REQUEST_ID = null;
+            Model.LINES = Model.LINES.Where(l => l.REF_LINE_ID == null).ToList();
+        }
+    }
+
+    private async Task _pullRequest(int requestId)
+    {
+        var response = await PurchaseRequestService.GetById(requestId);
+        if (!response.IS_SUCCESS || response.DATA == null)
+        {
+            Toast.Error("ดึงใบขอซื้อไม่ได้", await ApiError.DescribeAsync(response));
+            return;
+        }
+
+        var request = response.DATA;
+        if (request.DOCUMENT_STATUS_CODE != "APPROVED")
+        {
+            Toast.Error("ดึงใบขอซื้อไม่ได้", $"ใบขอซื้อ {request.PURCHASE_REQUEST_NO} ยังไม่อนุมัติหรือปิดไปแล้ว");
+            return;
+        }
+
+        Model.PURCHASE_REQUEST_ID = request.PURCHASE_REQUEST_ID;
+        if (_requestOptions.All(o => o.ID != request.PURCHASE_REQUEST_ID))
+            _requestOptions.Insert(0, _requestOption(request));
+
+        Model.LINES = PurchaseLines.FromSource(request.LINES, keepDiscount: false);
+        // ราคาประมาณการเป็น 0 ใช้ราคาซื้อของสินค้าแทน
+        foreach (var line in Model.LINES.Where(l => l.UNIT_PRICE == 0))
+            line.UNIT_PRICE = Products.FirstOrDefault(p => p.PRODUCT_ID == line.PRODUCT_ID)?.PURCHASE_PRICE ?? 0;
+
+        if (Model.LINES.Count == 0)
+            Toast.Error("ไม่มีรายการให้ดึง", $"ใบขอซื้อ {request.PURCHASE_REQUEST_NO} สั่งซื้อครบแล้ว");
+    }
+
+    private void _onVendorChanged(int vendorId)
+    {
+        Model.VENDOR_ID = vendorId;
+        var vendor = Vendors.FirstOrDefault(v => v.VENDOR_ID == vendorId);
+        if (vendor?.PAYMENT_TERM_ID != null)
+            _onPaymentTermChanged(vendor.PAYMENT_TERM_ID);
+    }
+
+    private void _onPaymentTermChanged(int? paymentTermId)
+    {
+        Model.PAYMENT_TERM_ID = paymentTermId;
+        var term = PaymentTerms.FirstOrDefault(t => t.PAYMENT_TERM_ID == paymentTermId);
+        if (term != null) Model.CREDIT_DAYS = term.CREDIT_DAYS;
+    }
+
+    // ---------------------------------------------------------------- save & actions
+
+    private async Task<bool> _handleSave()
+    {
+        _errors.Clear();
+        if (!_autoNo && CurrentMode == PageMode.Create)
+            _errors.Require("NO", Model.PURCHASE_ORDER_NO, "เลขที่ใบสั่งซื้อ");
+        if (Model.PURCHASE_ORDER_DATE == default)
+            _errors.Set("DATE", "กรุณาระบุวันที่");
+        if (Model.VENDOR_ID <= 0)
+            _errors.Set("VENDOR", "กรุณาเลือกผู้ขาย");
+        _invalidRows = PurchaseLines.Validate(Model.LINES, _errors);
+        if (_errors.Any)
+        {
+            Toast.Error("ยังบันทึกไม่ได้", _errors["LINES"] ?? "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");
+            return false;
+        }
+
+        var isCreate = CurrentMode == PageMode.Create;
+        int.TryParse(Id, out var id);
+        var response = isCreate
+            ? await PurchaseOrderService.Create(Model)
+            : await PurchaseOrderService.Update(id, Model);
+
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            Toast.Success(isCreate ? "สร้างใบสั่งซื้อแล้ว" : "บันทึกการแก้ไขแล้ว", response.DATA.PURCHASE_ORDER_NO);
+            Navigation.NavigateTo($"/purchase-order/{response.DATA.PURCHASE_ORDER_ID}");
+            return true;
+        }
+
+        Toast.Error("บันทึกไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        return false;
+    }
+
+    private void _handleEdit() => Navigation.NavigateTo($"/purchase-order/{Id}/edit");
+
+    private void _handleBack() => Navigation.NavigateTo("/purchase-order");
+
+    private async Task _handleApprove()
+    {
+        if (Result == null) return;
+        if (!await Confirm.ConfirmAsync("อนุมัติใบสั่งซื้อ", $"ต้องการอนุมัติใบสั่งซื้อ {Result.PURCHASE_ORDER_NO} ใช่ไหม หลังอนุมัติจะแก้ไขไม่ได้ และนำไปรับสินค้าได้", "อนุมัติ"))
+            return;
+
+        await _applyAction(PurchaseOrderService.Approve(Result.PURCHASE_ORDER_ID), "อนุมัติแล้ว");
+    }
+
+    private async Task _handleClose()
+    {
+        if (Result == null) return;
+        var reason = await Confirm.PromptReasonAsync("ปิดใบสั่งซื้อ",
+            $"ปิดใบสั่งซื้อ {Result.PURCHASE_ORDER_NO} เมื่อไม่ต้องรับสินค้าส่วนที่เหลือแล้ว เอกสารที่ปิดจะดึงไปรับสินค้าไม่ได้อีก", "ปิดเอกสาร", danger: false);
+        if (reason == null) return;
+
+        await _applyAction(PurchaseOrderService.Close(Result.PURCHASE_ORDER_ID, reason), "ปิดเอกสารแล้ว");
+    }
+
+    private async Task _handleCancel()
+    {
+        if (Result == null) return;
+        var reason = await Confirm.PromptReasonAsync("ยกเลิกใบสั่งซื้อ",
+            $"ต้องการยกเลิกใบสั่งซื้อ {Result.PURCHASE_ORDER_NO} ใช่ไหม จำนวนในใบขอซื้อจะคืนกลับ และเอกสารที่ยกเลิกแล้วจะกลับมาใช้ไม่ได้", "ยกเลิกเอกสาร", "เหตุผลที่ยกเลิก");
+        if (reason == null) return;
+
+        await _applyAction(PurchaseOrderService.Cancel(Result.PURCHASE_ORDER_ID, reason), "ยกเลิกแล้ว");
+    }
+
+    private async Task _applyAction(Task<PP_ERP.DTO.BaseDTO.RESULT_REST_RESPONSE<RESULT_PURCHASE_ORDER_DTO>> call, string message)
+    {
+        var response = await call;
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            _setResult(response.DATA);
+            Toast.Success(message, response.DATA.PURCHASE_ORDER_NO);
+            return;
+        }
+
+        Toast.Error("ทำรายการไม่สำเร็จ", await ApiError.DescribeAsync(response));
+    }
+
+    private async Task _handleDelete()
+    {
+        if (Result == null) return;
+        if (!await Confirm.ConfirmDeleteAsync(Result.PURCHASE_ORDER_NO)) return;
+
+        var response = await PurchaseOrderService.Remove(Result.PURCHASE_ORDER_ID);
+        if (response.IS_SUCCESS)
+        {
+            Toast.Success("ลบแล้ว", Result.PURCHASE_ORDER_NO);
+            Navigation.NavigateTo("/purchase-order");
+            return;
+        }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
+    }
+}

@@ -59,7 +59,11 @@ namespace PP_ERP.Application.Organization.Product
 
         public static async Task EnsureCanDeleteAsync(IUnitOfWork unitOfWork, int id)
         {
-            await Task.CompletedTask;
+            var used = await unitOfWork.PurchaseRequestLine.AnyAsync(x => x.PRODUCT_ID == id && !x.IS_DELETE && !x.PURCHASE_REQUEST.IS_DELETE)
+                       || await unitOfWork.PurchaseOrderLine.AnyAsync(x => x.PRODUCT_ID == id && !x.IS_DELETE && !x.PURCHASE_ORDER.IS_DELETE)
+                       || await unitOfWork.GoodsReceiptLine.AnyAsync(x => x.PRODUCT_ID == id && !x.IS_DELETE && !x.GOODS_RECEIPT.IS_DELETE);
+            if (used)
+                throw new ConflictException("ลบสินค้าไม่ได้ เพราะมีเอกสารจัดซื้อใช้งานอยู่ (ปิดใช้งานแทนได้)");
         }
 
         public static void Apply(PRODUCT entity, PARAM_PRODUCT_DTO data)

@@ -262,3 +262,11 @@ h1:focus {
     color: var(--pp-muted);
     font-weight: 500;
 }
+
+/* Document status actions (PR / PO / GR) */
+.info-btn-approve { background: var(--pp-success); color: #fff; }
+.info-btn-approve:hover { filter: brightness(0.95); }
+.info-btn-next { background: var(--pp-primary); color: #fff; }
+.info-btn-next:hover { background: var(--pp-primary-hover); }
+.info-btn-danger-outline { background: var(--pp-surface); border-color: var(--pp-danger-soft); color: var(--pp-danger); }
+.info-btn-danger-outline:hover { background: var(--pp-danger-soft); box-shadow: none; }

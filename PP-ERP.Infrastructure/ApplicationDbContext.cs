@@ -20,6 +20,11 @@ namespace PP_ERP.Infrastructure
         public DbSet<FLEX> FLEX { get; set; }
         public DbSet<FLEX_ITEM> FLEX_ITEM { get; set; }
         public DbSet<PURCHASE_ORDER> PURCHASE_ORDER { get; set; }
+        public DbSet<PURCHASE_ORDER_LINE> PURCHASE_ORDER_LINE { get; set; }
+        public DbSet<PURCHASE_REQUEST> PURCHASE_REQUEST { get; set; }
+        public DbSet<PURCHASE_REQUEST_LINE> PURCHASE_REQUEST_LINE { get; set; }
+        public DbSet<GOODS_RECEIPT> GOODS_RECEIPT { get; set; }
+        public DbSet<GOODS_RECEIPT_LINE> GOODS_RECEIPT_LINE { get; set; }
         public DbSet<VENDOR> VENDOR { get; set; }
         public DbSet<DOCUMENT_RUNNING> DOCUMENT_RUNNING { get; set; }
         public DbSet<DOCUMENT_RUNNING_SETTING> DOCUMENT_RUNNING_SETTING { get; set; }

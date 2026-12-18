@@ -135,11 +135,11 @@
                                                 {
                                                     <DropDownMenuItem Id="view" Text="ดูข้อมูล"></DropDownMenuItem>
                                                 }
-                                                @if (EditUrl != null)
+                                                @if (EditUrl != null && (CanEdit?.Invoke(row) ?? true))
                                                 {
                                                     <DropDownMenuItem Id="edit" Text="แก้ไข"></DropDownMenuItem>
                                                 }
-                                                @if (OnDelete.HasDelegate)
+                                                @if (OnDelete.HasDelegate && (CanDelete?.Invoke(row) ?? true))
                                                 {
                                                     <DropDownMenuItem Id="delete" Text="ลบ"></DropDownMenuItem>
                                                 }
@@ -189,6 +189,9 @@
     [Parameter] public Func<TValue, string>? ViewUrl { get; set; }
     [Parameter] public Func<TValue, string>? EditUrl { get; set; }
     [Parameter] public EventCallback<TValue> OnDelete { get; set; }
+    /// <summary>Per-row switch for the Edit / Delete menu items (e.g. only draft documents). Null = always shown.</summary>
+    [Parameter] public Func<TValue, bool>? CanEdit { get; set; }
+    [Parameter] public Func<TValue, bool>? CanDelete { get; set; }
     /// <summary>Name shown in the delete confirmation, e.g. x =&gt; x.BRANCH_NAME.</summary>
     [Parameter] public Func<TValue, string?>? ItemName { get; set; }
     /// <summary>Message when there is no data; defaults to "ยังไม่มีข้อมูล {Title}".</summary>

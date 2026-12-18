@@ -1,0 +1,215 @@
+@namespace PP_ERP.WEB.Components.Purchase
+@using PP_ERP.DTO.Product
+@using PP_ERP.DTO.Purchase
+@using Syncfusion.Blazor.DropDowns
+
+@*
+    ตารางรายการสินค้าของเอกสารซื้อ (PR / PO / GR)
+    รายการที่ดึงจากเอกสารต้นทาง (REF_LINE_ID) เปลี่ยนสินค้าไม่ได้ และแสดงจำนวนคงเหลือที่ยังดึงได้
+*@
+<div class="pp-doc-lines-wrap">
+    <table class="pp-doc-lines">
+        <thead>
+            <tr>
+                <th class="col-no">#</th>
+                <th class="col-product">สินค้า</th>
+                <th class="col-uom">หน่วย</th>
+                @if (_showRemaining)
+                {
+                    <th class="col-num">@RefLabel</th>
+                }
+                <th class="col-num">จำนวน</th>
+                <th class="col-num">@PriceLabel</th>
+                @if (ShowDiscount)
+                {
+                    <th class="col-num">ส่วนลด</th>
+                }
+                <th class="col-num">จำนวนเงิน</th>
+                @if (Processed != null)
+                {
+                    <th class="col-num">@ProcessedLabel</th>
+                }
+                <th class="col-remark">หมายเหตุ</th>
+                @if (!ReadOnly)
+                {
+                    <th class="col-action"></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @if (Lines.Count == 0)
+            {
+                <tr class="pp-doc-lines-empty">
+                    <td colspan="12">@(ReadOnly ? "ไม่มีรายการสินค้า" : "ยังไม่มีรายการสินค้า กด \"เพิ่มรายการ\" เพื่อเริ่ม")</td>
+                </tr>
+            }
+            @for (var i = 0; i < Lines.Count; i++)
+            {
+                var line = Lines[i];
+                var index = i;
+                <tr @key="line">
+                    <td class="col-no">@(i + 1)</td>
+                    <td class="col-product">
+                        @if (ReadOnly || line.REF_LINE_ID != null)
+                        {
+                            <div class="pp-doc-product">
+                                <span class="pp-doc-product-code">@line.PRODUCT_CODE</span>
+                                <span>@line.PRODUCT_NAME</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <SfDropDownList TValue="int" TItem="ProductOption"
+                                            Value="@line.PRODUCT_ID"
+                                            ValueChanged="@((int id) => _onProductChanged(line, id))"
+                                            DataSource="@_options"
+                                            Placeholder="เลือกสินค้า"
+                                            AllowFiltering="true"
+                                            FilterType="Syncfusion.Blazor.DropDowns.FilterType.Contains"
+                                            PopupWidth="420px"
+                                            CssClass="@(_invalid(index) ? "pp-doc-invalid" : null)">
+                                <DropDownListFieldSettings Text="TEXT" Value="PRODUCT_ID" />
+                            </SfDropDownList>
+                        }
+                    </td>
+                    <td class="col-uom">@line.UOM_NAME</td>
+                    @if (_showRemaining)
+                    {
+                        <td class="col-num pp-doc-muted">@(line.REF_REMAINING_QTY?.ToString("N2") ?? "-")</td>
+                    }
+                    <td class="col-num">
+                        @if (ReadOnly)
+                        {
+                            @line.QTY.ToString("N2")
+                        }
+                        else
+                        {
+                            <SfNumericTextBox TValue="decimal" Value="@line.QTY" ValueChanged="@((decimal v) => _set(() => line.QTY = v))"
+                                              Min="0" Max="@(line.REF_REMAINING_QTY ?? 999999999m)" Format="N2" ShowSpinButton="false"
+                                              CssClass="@(line.QTY <= 0 ? "pp-doc-invalid" : null)" />
+                        }
+                    </td>
+                    <td class="col-num">
+                        @if (ReadOnly)
+                        {
+                            @line.UNIT_PRICE.ToString("N2")
+                        }
+                        else
+                        {
+                            <SfNumericTextBox TValue="decimal" Value="@line.UNIT_PRICE" ValueChanged="@((decimal v) => _set(() => line.UNIT_PRICE = v))"
+                                              Min="0" Format="N2" ShowSpinButton="false" />
+                        }
+                    </td>
+                    @if (ShowDiscount)
+                    {
+                        <td class="col-num">
+                            @if (ReadOnly)
+                            {
+                                @line.DISCOUNT.ToString("N2")
+                            }
+                            else
+                            {
+                                <SfNumericTextBox TValue="decimal" Value="@line.DISCOUNT" ValueChanged="@((decimal v) => _set(() => line.DISCOUNT = v))"
+                                                  Min="0" Format="N2" ShowSpinButton="false" />
+                            }
+                        </td>
+                    }
+                    <td class="col-num pp-doc-amount">@_amount(line).ToString("N2")</td>
+                    @if (Processed != null)
+                    {
+                        var done = Processed.GetValueOrDefault(line.LINE_ID);
+                        <td class="col-num @(done >= line.QTY ? "pp-doc-done" : "pp-doc-muted")">@done.ToString("N2")</td>
+                    }
+                    <td class="col-remark">
+                        @if (ReadOnly)
+                        {
+                            @line.REMARK
+                        }
+                        else
+                        {
+                            <input class="form-control form-control-sm" value="@line.REMARK" @onchange="@(e => _set(() => line.REMARK = e.Value?.ToString()))" />
+                        }
+                    </td>
+                    @if (!ReadOnly)
+                    {
+                        <td class="col-action">
+                            <button type="button" class="pp-icon-btn" title="ลบรายการ" @onclick="() => _remove(line)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14H6L5 6" /></svg>
+                            </button>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+@if (!ReadOnly && AllowAdd)
+{
+    <button type="button" class="btn btn-light btn-sm pp-doc-add" @onclick="_add">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+        เพิ่มรายการ
+    </button>
+}
+
+@code
+{
+    [Parameter] public List<PARAM_PURCHASE_LINE_DTO> Lines { get; set; } = new();
+    [Parameter] public List<RESULT_PRODUCT_DTO> Products { get; set; } = new();
+    [Parameter] public bool ReadOnly { get; set; }
+    [Parameter] public bool ShowDiscount { get; set; } = true;
+    [Parameter] public bool AllowAdd { get; set; } = true;
+    [Parameter] public string PriceLabel { get; set; } = "ราคา/หน่วย";
+    /// <summary>หัวคอลัมน์จำนวนคงเหลือของเอกสารต้นทาง เช่น "คงเหลือใน PR"</summary>
+    [Parameter] public string RefLabel { get; set; } = "คงเหลือ";
+    /// <summary>จำนวนที่ถูกดึงไปแล้วต่อรายการ (key = LINE_ID) แสดงตอนดูเอกสาร</summary>
+    [Parameter] public Dictionary<int, decimal>? Processed { get; set; }
+    [Parameter] public string ProcessedLabel { get; set; } = "ดำเนินการแล้ว";
+    /// <summary>แถวที่ต้องเน้นว่าไม่ถูกต้อง (index เริ่ม 0)</summary>
+    [Parameter] public HashSet<int>? InvalidRows { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private record ProductOption(int PRODUCT_ID, string TEXT);
+
+    private List<ProductOption> _options = new();
+    // คงเหลือของต้นทางมีความหมายเฉพาะตอนกรอก (ตอนดูเอกสารแสดงจำนวนที่ดำเนินการแล้วแทน)
+    private bool _showRemaining => !ReadOnly && Lines.Any(l => l.REF_LINE_ID != null);
+
+    protected override void OnParametersSet()
+    {
+        _options = Products.Select(p => new ProductOption(p.PRODUCT_ID, $"{p.PRODUCT_CODE} · {p.PRODUCT_NAME}")).ToList();
+    }
+
+    private bool _invalid(int index) => InvalidRows?.Contains(index) == true;
+
+    private decimal _amount(PARAM_PURCHASE_LINE_DTO line)
+        => PurchaseTotals.LineAmount(line.QTY, line.UNIT_PRICE, ShowDiscount ? line.DISCOUNT : 0);
+
+    private async Task _set(System.Action change)
+    {
+        change();
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task _onProductChanged(PARAM_PURCHASE_LINE_DTO line, int productId)
+    {
+        var product = Products.FirstOrDefault(p => p.PRODUCT_ID == productId);
+        line.PRODUCT_ID = productId;
+        line.PRODUCT_CODE = product?.PRODUCT_CODE;
+        line.PRODUCT_NAME = product?.PRODUCT_NAME;
+        line.UOM_NAME = product?.UOM_NAME;
+        if (product != null) line.UNIT_PRICE = product.PURCHASE_PRICE;
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task _add()
+    {
+        Lines.Add(new PARAM_PURCHASE_LINE_DTO { QTY = 1 });
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task _remove(PARAM_PURCHASE_LINE_DTO line)
+    {
+        Lines.Remove(line);
+        await OnChanged.InvokeAsync();
+    }
+}

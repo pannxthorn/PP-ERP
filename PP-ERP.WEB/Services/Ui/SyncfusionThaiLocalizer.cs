@@ -29,6 +29,10 @@ namespace PP_ERP.WEB.Services.Ui
             ["Pager_NextPagerTooltip"] = "ชุดหน้าถัดไป",
             ["Pager_PagerDropDownPlaceHolder"] = "รายการต่อหน้า",
 
+            // DatePicker
+            ["DatePicker_Today"] = "วันนี้",
+            ["DatePicker_Placeholder"] = "เลือกวันที่",
+
             // Grid
             ["Grid_EmptyRecord"] = "ไม่มีข้อมูล",
             ["Grid_Item"] = "รายการ",

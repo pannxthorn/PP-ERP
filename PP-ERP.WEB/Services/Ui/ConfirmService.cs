@@ -9,6 +9,10 @@ namespace PP_ERP.WEB.Services.Ui
         public bool Danger { get; init; }
         /// <summary>Shows a trash icon instead of a warning icon.</summary>
         public bool IsDelete { get; init; }
+        /// <summary>Shows a text box for a reason (e.g. why a document is cancelled).</summary>
+        public bool AskReason { get; init; }
+        public string? ReasonLabel { get; init; }
+        public string? Reason { get; set; }
         internal TaskCompletionSource<bool> Result { get; } = new();
     }
 
@@ -24,6 +28,22 @@ namespace PP_ERP.WEB.Services.Ui
             Current = new ConfirmRequest { Title = title, Message = message, ConfirmText = confirmText, Danger = danger, IsDelete = isDelete };
             OnChange?.Invoke();
             return Current.Result.Task;
+        }
+
+        /// <summary>
+        /// Confirmation with a reason box. Returns null when the user backs out, otherwise the typed reason ("" when left empty).
+        /// </summary>
+        public async Task<string?> PromptReasonAsync(string title, string message, string confirmText, string reasonLabel = "เหตุผล", bool danger = true)
+        {
+            Current?.Result.TrySetResult(false);
+            var request = new ConfirmRequest
+            {
+                Title = title, Message = message, ConfirmText = confirmText, Danger = danger,
+                AskReason = true, ReasonLabel = reasonLabel
+            };
+            Current = request;
+            OnChange?.Invoke();
+            return await request.Result.Task ? (request.Reason ?? string.Empty).Trim() : null;
         }
 
         public Task<bool> ConfirmDeleteAsync(string? itemName = null) => ConfirmAsync(
