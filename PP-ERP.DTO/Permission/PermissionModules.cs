@@ -34,6 +34,7 @@ namespace PP_ERP.DTO.Permission
 
         // Inventory & Report
         public const string INVENTORY = "INVENTORY";
+        public const string STOCK_ADJUSTMENT = "STOCK_ADJUSTMENT";
         public const string REPORT = "REPORT";
     }
 }

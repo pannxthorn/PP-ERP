@@ -1,0 +1,473 @@
+@page "/stock-adjustment/create"
+@page "/stock-adjustment/{Id}"
+@page "/stock-adjustment/{Id}/edit"
+
+@using PP_ERP.DTO.Enums
+@using PP_ERP.DTO.Inventory
+@using PP_ERP.DTO.Product
+@using PP_ERP.DTO.DocumentRunning
+@using PP_ERP.WEB.Components.Purchase
+@using PP_ERP.WEB.Services.Inventory
+@using PP_ERP.WEB.Services.Product
+@using PP_ERP.WEB.Services.DocumentRunning
+@using PP_ERP.WEB.Services.Ui
+@using Syncfusion.Blazor.Calendars
+@using Syncfusion.Blazor.DropDowns
+@inject NavigationManager Navigation
+@inject StockAdjustmentService StockAdjustmentService
+@inject StockService StockService
+@inject ProductService ProductService
+@inject DocumentRunningService DocumentRunningService
+@inject ToastService Toast
+@inject ConfirmService Confirm
+
+<InfoPage Title="@_title"
+          Breadcrumb="คลังสินค้า > ใบปรับปรุงสต็อก"
+          Mode="@CurrentMode"
+          InfoLabel="เลขที่"
+          InfoValue="@(Result?.STOCK_ADJUSTMENT_NO ?? (_autoNo ? "สร้างอัตโนมัติ" : Model.STOCK_ADJUSTMENT_NO))"
+          IsLoading="@IsLoading"
+          ShowEdit="@_isDraft"
+          OnSaveAsync="_handleSave"
+          TrackModel="@Model"
+          OnEdit="_handleEdit"
+          OnBack="_handleBack">
+
+    <ExtraActions>
+        @if (CurrentMode == PageMode.View && Result != null)
+        {
+            <PurchaseDocumentActions Status="@Result.DOCUMENT_STATUS_CODE"
+                                     OnApprove="_handleApprove"
+                                     OnCancel="_handleCancel"
+                                     OnDelete="_handleDelete" />
+        }
+    </ExtraActions>
+
+    <StatusContent>
+        <StatusBadge Status="@(Result?.DOCUMENT_STATUS_CODE ?? "DRAFT")" Text="@(Result?.DOCUMENT_STATUS_CODE == "APPROVED" ? "ลงสต็อกแล้ว" : null)" />
+        @if (!string.IsNullOrEmpty(Result?.DOCUMENT_STATUS_REASON))
+        {
+            <span class="info-status-label">เหตุผล: @Result.DOCUMENT_STATUS_REASON</span>
+        }
+    </StatusContent>
+
+    <ChildContent>
+        <InfoSection Title="ข้อมูลใบปรับปรุงสต็อก">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <CodeField Label="เลขที่ใบปรับปรุงสต็อก" @bind-Value="Model.STOCK_ADJUSTMENT_NO" IsAuto="@(_autoNo && CurrentMode == PageMode.Create)"
+                               ReadOnly="@(CurrentMode != PageMode.Create)" Errors="_errors" Key="NO" />
+                </div>
+                <div class="col-md-3">
+                    <div class="pp-field @_errors.Css("DATE")">
+                        <label class="form-label">วันที่ <span class="text-danger">*</span></label>
+                        <SfDatePicker TValue="DateTime" @bind-Value="Model.STOCK_ADJUSTMENT_DATE" Format="dd/MM/yyyy" Readonly="@IsReadOnly" ShowClearButton="false" />
+                    </div>
+                    <FieldError Errors="_errors" Key="DATE" />
+                </div>
+                <div class="col-md-6">
+                    <div class="pp-field">
+                        <label class="form-label">หมายเหตุ / เหตุผล</label>
+                        <SfTextBox @bind-Value="Model.REMARK" Readonly="@IsReadOnly" Placeholder="เช่น ยอดยกมา, ของเสีย, ตรวจนับ" />
+                    </div>
+                </div>
+            </div>
+        </InfoSection>
+
+        <InfoSection Title="รายการสินค้า">
+            <div class="pp-doc-lines-wrap">
+                <table class="pp-doc-lines">
+                    <thead>
+                        <tr>
+                            <th class="col-no">#</th>
+                            <th class="col-type">ประเภท</th>
+                            <th class="col-product">สินค้า</th>
+                            <th class="col-uom">หน่วย</th>
+                            @if (!IsReadOnly)
+                            {
+                                <th class="col-num">คงเหลือตอนนี้</th>
+                            }
+                            <th class="col-num">จำนวน</th>
+                            <th class="col-num">ต้นทุน/หน่วย</th>
+                            <th class="col-num">มูลค่า</th>
+                            <th class="col-remark">หมายเหตุ</th>
+                            @if (!IsReadOnly)
+                            {
+                                <th class="col-action"></th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.LINES.Count == 0)
+                        {
+                            <tr class="pp-doc-lines-empty">
+                                <td colspan="10">@(IsReadOnly ? "ไม่มีรายการสินค้า" : "ยังไม่มีรายการสินค้า กด \"เพิ่มรายการ\" เพื่อเริ่ม")</td>
+                            </tr>
+                        }
+                        @for (var i = 0; i < Model.LINES.Count; i++)
+                        {
+                            var line = Model.LINES[i];
+                            var index = i;
+                            var isIn = line.ADJUST_TYPE == StockAdjustTypes.In;
+                            var view = _viewLine(line.LINE_ID);
+                            <tr @key="line">
+                                <td class="col-no">@(i + 1)</td>
+                                <td class="col-type">
+                                    @if (IsReadOnly)
+                                    {
+                                        <span class="pp-badge @(isIn ? "pp-badge-success" : "pp-badge-danger")">@StockAdjustTypes.Name(line.ADJUST_TYPE)</span>
+                                    }
+                                    else
+                                    {
+                                        <SfDropDownList TValue="string" TItem="TypeOption" Value="@line.ADJUST_TYPE"
+                                                        ValueChanged="@((string v) => line.ADJUST_TYPE = v)" DataSource="@_types">
+                                            <DropDownListFieldSettings Text="TEXT" Value="VALUE" />
+                                        </SfDropDownList>
+                                    }
+                                </td>
+                                <td class="col-product">
+                                    @if (IsReadOnly)
+                                    {
+                                        <div class="pp-doc-product">
+                                            <span class="pp-doc-product-code">@line.PRODUCT_CODE</span>
+                                            <a class="pp-link" href="/stock/@line.PRODUCT_ID">@line.PRODUCT_NAME</a>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <SfDropDownList TValue="int" TItem="ProductOption" Value="@line.PRODUCT_ID"
+                                                        ValueChanged="@((int id) => _onProductChanged(line, id))"
+                                                        DataSource="@_productOptions" Placeholder="เลือกสินค้า" AllowFiltering="true"
+                                                        FilterType="Syncfusion.Blazor.DropDowns.FilterType.Contains" PopupWidth="420px"
+                                                        CssClass="@(_invalidRows.Contains(index) ? "pp-doc-invalid" : null)">
+                                            <DropDownListFieldSettings Text="TEXT" Value="PRODUCT_ID" />
+                                        </SfDropDownList>
+                                    }
+                                </td>
+                                <td class="col-uom">@line.UOM_NAME</td>
+                                @if (!IsReadOnly)
+                                {
+                                    var onHand = _onHand.GetValueOrDefault(line.PRODUCT_ID);
+                                    <td class="col-num @(!isIn && line.PRODUCT_ID > 0 && line.QTY > onHand ? "pp-qty-out" : "pp-doc-muted")">@(line.PRODUCT_ID > 0 ? onHand.ToString("N2") : "-")</td>
+                                }
+                                <td class="col-num">
+                                    @if (IsReadOnly)
+                                    {
+                                        @line.QTY.ToString("N2")
+                                    }
+                                    else
+                                    {
+                                        <SfNumericTextBox TValue="decimal" Value="@line.QTY" ValueChanged="@((decimal v) => line.QTY = v)"
+                                                          Min="0" Format="N2" ShowSpinButton="false" CssClass="@(line.QTY <= 0 ? "pp-doc-invalid" : null)" />
+                                    }
+                                </td>
+                                <td class="col-num">
+                                    @if (isIn && !IsReadOnly)
+                                    {
+                                        <SfNumericTextBox TValue="decimal" Value="@line.UNIT_COST" ValueChanged="@((decimal v) => line.UNIT_COST = v)"
+                                                          Min="0" Format="N4" ShowSpinButton="false" />
+                                    }
+                                    else if (isIn)
+                                    {
+                                        @line.UNIT_COST.ToString("N4")
+                                    }
+                                    else if (view != null && Result?.DOCUMENT_STATUS_CODE == "APPROVED")
+                                    {
+                                        @view.UNIT_COST.ToString("N4")
+                                    }
+                                    else
+                                    {
+                                        <span class="pp-doc-muted" title="คิดต้นทุนแบบ FIFO ตอนอนุมัติ">FIFO</span>
+                                    }
+                                </td>
+                                <td class="col-num pp-doc-amount">
+                                    @if (isIn)
+                                    {
+                                        @Math.Round(line.QTY * line.UNIT_COST, 2).ToString("N2")
+                                    }
+                                    else if (view != null && Result?.DOCUMENT_STATUS_CODE == "APPROVED")
+                                    {
+                                        @view.AMOUNT.ToString("N2")
+                                    }
+                                    else
+                                    {
+                                        <span class="pp-doc-muted">-</span>
+                                    }
+                                </td>
+                                <td class="col-remark">
+                                    @if (IsReadOnly)
+                                    {
+                                        @line.REMARK
+                                    }
+                                    else
+                                    {
+                                        <input class="form-control form-control-sm" value="@line.REMARK" @onchange="@(e => line.REMARK = e.Value?.ToString())" />
+                                    }
+                                </td>
+                                @if (!IsReadOnly)
+                                {
+                                    <td class="col-action">
+                                        <button type="button" class="pp-icon-btn" title="ลบรายการ" @onclick="() => Model.LINES.Remove(line)">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14H6L5 6" /></svg>
+                                        </button>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (!IsReadOnly)
+            {
+                <button type="button" class="btn btn-light btn-sm pp-doc-add" @onclick="_addLine">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                    เพิ่มรายการ
+                </button>
+            }
+            <FieldError Errors="_errors" Key="LINES" />
+
+            @if (Result != null)
+            {
+                <div class="pp-doc-totals pp-doc-totals-compact">
+                    <div class="pp-doc-totals-row"><span>มูลค่ารับเข้า</span><strong>@Result.TOTAL_IN_AMOUNT.ToString("N2")</strong></div>
+                    <div class="pp-doc-totals-row"><span>มูลค่าตัดออก (FIFO)</span><strong>@(Result.DOCUMENT_STATUS_CODE == "APPROVED" ? Result.TOTAL_OUT_AMOUNT.ToString("N2") : "คำนวณตอนอนุมัติ")</strong></div>
+                </div>
+            }
+        </InfoSection>
+
+        @if (Result != null)
+        {
+            <div class="pp-doc-audit">
+                <span>สร้างเมื่อ <strong>@ThaiDate.WithTime(Result.CREATED_DATE)</strong></span>
+                <span>แก้ไขล่าสุด <strong>@ThaiDate.WithTime(Result.LAST_UPDATE_DATE)</strong></span>
+                @if (Result.APPROVED_DATE != null)
+                {
+                    <span>อนุมัติเมื่อ <strong>@ThaiDate.WithTime(Result.APPROVED_DATE)</strong></span>
+                }
+            </div>
+        }
+    </ChildContent>
+</InfoPage>
+
+@code
+{
+    [Parameter] public string? Id { get; set; }
+
+    private record ProductOption(int PRODUCT_ID, string TEXT);
+    private record TypeOption(string VALUE, string TEXT);
+
+    private static readonly List<TypeOption> _types = new()
+    {
+        new(StockAdjustTypes.In, StockAdjustTypes.Name(StockAdjustTypes.In)),
+        new(StockAdjustTypes.Out, StockAdjustTypes.Name(StockAdjustTypes.Out))
+    };
+
+    private PARAM_STOCK_ADJUSTMENT_DTO Model { get; set; } = new();
+    private RESULT_STOCK_ADJUSTMENT_DTO? Result { get; set; }
+    private List<RESULT_PRODUCT_DTO> _products = new();
+    private List<ProductOption> _productOptions = new();
+    private Dictionary<int, decimal> _onHand = new();
+    private PageMode CurrentMode { get; set; }
+    private bool IsLoading { get; set; }
+    private bool _autoNo;
+    private HashSet<int> _invalidRows = new();
+    private readonly FormErrors _errors = new();
+
+    private bool IsReadOnly => CurrentMode == PageMode.View;
+    private bool _isDraft => Result == null || Result.DOCUMENT_STATUS_CODE == "DRAFT";
+
+    private string _title => CurrentMode switch
+    {
+        PageMode.Create => "ปรับปรุงสต็อก",
+        PageMode.Edit => "แก้ไขใบปรับปรุงสต็อก",
+        _ => "ใบปรับปรุงสต็อก"
+    };
+
+    private RESULT_STOCK_ADJUSTMENT_LINE_DTO? _viewLine(int lineId)
+        => lineId > 0 ? Result?.LINES.FirstOrDefault(l => l.LINE_ID == lineId) : null;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _errors.Clear();
+        _invalidRows.Clear();
+        IsLoading = true;
+
+        var path = Navigation.ToAbsoluteUri(Navigation.Uri).AbsolutePath;
+        CurrentMode = string.IsNullOrEmpty(Id) ? PageMode.Create
+            : path.EndsWith("/edit", StringComparison.OrdinalIgnoreCase) ? PageMode.Edit : PageMode.View;
+
+        _autoNo = await DocumentRunningService.IsAuto(DocumentRunningCatalog.ADJ);
+
+        if (CurrentMode != PageMode.View)
+        {
+            var products = await ProductService.GetAllProduct();
+            _products = products.IS_SUCCESS && products.DATA != null ? products.DATA.Where(p => p.IS_STOCK_ITEM).ToList() : new();
+            _productOptions = _products.Select(p => new ProductOption(p.PRODUCT_ID, $"{p.PRODUCT_CODE} · {p.PRODUCT_NAME}")).ToList();
+
+            var balance = await StockService.GetBalance();
+            _onHand = balance.IS_SUCCESS && balance.DATA != null ? balance.DATA.ToDictionary(x => x.PRODUCT_ID, x => x.QTY_ON_HAND) : new();
+        }
+
+        if (CurrentMode == PageMode.Create)
+        {
+            Result = null;
+            Model = new PARAM_STOCK_ADJUSTMENT_DTO();
+        }
+        else
+        {
+            await _load();
+        }
+
+        IsLoading = false;
+    }
+
+    private async Task _load()
+    {
+        if (!int.TryParse(Id, out var id)) return;
+
+        var response = await StockAdjustmentService.GetById(id);
+        if (!response.IS_SUCCESS || response.DATA == null)
+        {
+            Toast.Error("เปิดใบปรับปรุงสต็อกไม่ได้", await ApiError.DescribeAsync(response));
+            return;
+        }
+
+        _setResult(response.DATA);
+
+        if (CurrentMode == PageMode.Edit && !_isDraft)
+        {
+            Toast.Error("แก้ไขไม่ได้", "แก้ไขได้เฉพาะใบปรับปรุงสต็อกที่เป็นฉบับร่าง");
+            Navigation.NavigateTo($"/stock-adjustment/{id}");
+        }
+    }
+
+    private void _setResult(RESULT_STOCK_ADJUSTMENT_DTO data)
+    {
+        Result = data;
+        Model = new PARAM_STOCK_ADJUSTMENT_DTO
+        {
+            STOCK_ADJUSTMENT_NO = data.STOCK_ADJUSTMENT_NO,
+            STOCK_ADJUSTMENT_DATE = data.STOCK_ADJUSTMENT_DATE,
+            REMARK = data.REMARK,
+            LINES = data.LINES.Select(l => new PARAM_STOCK_ADJUSTMENT_LINE_DTO
+            {
+                LINE_ID = l.LINE_ID,
+                ADJUST_TYPE = l.ADJUST_TYPE,
+                PRODUCT_ID = l.PRODUCT_ID,
+                PRODUCT_CODE = l.PRODUCT_CODE,
+                PRODUCT_NAME = l.PRODUCT_NAME,
+                UOM_NAME = l.UOM_NAME,
+                QTY = l.QTY,
+                UNIT_COST = l.ADJUST_TYPE == StockAdjustTypes.In ? l.UNIT_COST : 0,
+                REMARK = l.REMARK
+            }).ToList()
+        };
+    }
+
+    private void _addLine() => Model.LINES.Add(new PARAM_STOCK_ADJUSTMENT_LINE_DTO { QTY = 1, ADJUST_TYPE = Model.LINES.LastOrDefault()?.ADJUST_TYPE ?? StockAdjustTypes.In });
+
+    private void _onProductChanged(PARAM_STOCK_ADJUSTMENT_LINE_DTO line, int productId)
+    {
+        var product = _products.FirstOrDefault(p => p.PRODUCT_ID == productId);
+        line.PRODUCT_ID = productId;
+        line.PRODUCT_CODE = product?.PRODUCT_CODE;
+        line.PRODUCT_NAME = product?.PRODUCT_NAME;
+        line.UOM_NAME = product?.UOM_NAME;
+        if (product != null && line.UNIT_COST == 0) line.UNIT_COST = product.PURCHASE_PRICE;
+    }
+
+    private async Task<bool> _handleSave()
+    {
+        _errors.Clear();
+        _invalidRows.Clear();
+        if (!_autoNo && CurrentMode == PageMode.Create)
+            _errors.Require("NO", Model.STOCK_ADJUSTMENT_NO, "เลขที่ใบปรับปรุงสต็อก");
+        if (Model.STOCK_ADJUSTMENT_DATE == default)
+            _errors.Set("DATE", "กรุณาระบุวันที่");
+        if (Model.LINES.Count == 0)
+            _errors.Set("LINES", "กรุณาเพิ่มรายการสินค้าอย่างน้อย 1 รายการ");
+        for (var i = 0; i < Model.LINES.Count; i++)
+        {
+            if (Model.LINES[i].PRODUCT_ID <= 0 || Model.LINES[i].QTY <= 0)
+                _invalidRows.Add(i);
+        }
+        if (_invalidRows.Count > 0)
+            _errors.Set("LINES", "เลือกสินค้าและกรอกจำนวนให้ครบทุกรายการ");
+        if (_errors.Any)
+        {
+            Toast.Error("ยังบันทึกไม่ได้", _errors["LINES"] ?? "กรอกช่องที่มีเครื่องหมาย * ให้ครบ");
+            return false;
+        }
+
+        var isCreate = CurrentMode == PageMode.Create;
+        int.TryParse(Id, out var id);
+        var response = isCreate
+            ? await StockAdjustmentService.Create(Model)
+            : await StockAdjustmentService.Update(id, Model);
+
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            Toast.Success(isCreate ? "บันทึกใบปรับปรุงสต็อกแล้ว" : "บันทึกการแก้ไขแล้ว", response.DATA.STOCK_ADJUSTMENT_NO);
+            Navigation.NavigateTo($"/stock-adjustment/{response.DATA.STOCK_ADJUSTMENT_ID}");
+            return true;
+        }
+
+        Toast.Error("บันทึกไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        return false;
+    }
+
+    private void _handleEdit() => Navigation.NavigateTo($"/stock-adjustment/{Id}/edit");
+
+    private void _handleBack() => Navigation.NavigateTo("/stock-adjustment");
+
+    private async Task _handleApprove()
+    {
+        if (Result == null) return;
+        if (!await Confirm.ConfirmAsync("ยืนยันลงสต็อก",
+                $"ต้องการอนุมัติใบปรับปรุงสต็อก {Result.STOCK_ADJUSTMENT_NO} ใช่ไหม รายการรับเข้าจะเพิ่มสต็อก รายการตัดออกจะตัดต้นทุนแบบ FIFO", "อนุมัติ"))
+            return;
+
+        await _applyAction(StockAdjustmentService.Approve(Result.STOCK_ADJUSTMENT_ID), "อนุมัติและลงสต็อกแล้ว");
+    }
+
+    private async Task _handleCancel()
+    {
+        if (Result == null) return;
+        var message = Result.DOCUMENT_STATUS_CODE == "APPROVED"
+            ? $"ต้องการยกเลิกใบปรับปรุงสต็อก {Result.STOCK_ADJUSTMENT_NO} ใช่ไหม รายการสต็อกของใบนี้จะถูกถอยออกและคำนวณต้นทุน FIFO ใหม่"
+            : $"ต้องการยกเลิกใบปรับปรุงสต็อก {Result.STOCK_ADJUSTMENT_NO} ใช่ไหม";
+        var reason = await Confirm.PromptReasonAsync("ยกเลิกใบปรับปรุงสต็อก", message, "ยกเลิกเอกสาร", "เหตุผลที่ยกเลิก");
+        if (reason == null) return;
+
+        await _applyAction(StockAdjustmentService.Cancel(Result.STOCK_ADJUSTMENT_ID, reason), "ยกเลิกแล้ว");
+    }
+
+    private async Task _applyAction(Task<PP_ERP.DTO.BaseDTO.RESULT_REST_RESPONSE<RESULT_STOCK_ADJUSTMENT_DTO>> call, string message)
+    {
+        var response = await call;
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            _setResult(response.DATA);
+            Toast.Success(message, response.DATA.STOCK_ADJUSTMENT_NO);
+            return;
+        }
+
+        Toast.Error("ทำรายการไม่สำเร็จ", await ApiError.DescribeAsync(response));
+    }
+
+    private async Task _handleDelete()
+    {
+        if (Result == null) return;
+        if (!await Confirm.ConfirmDeleteAsync(Result.STOCK_ADJUSTMENT_NO)) return;
+
+        var response = await StockAdjustmentService.Remove(Result.STOCK_ADJUSTMENT_ID);
+        if (response.IS_SUCCESS)
+        {
+            Toast.Success("ลบแล้ว", Result.STOCK_ADJUSTMENT_NO);
+            Navigation.NavigateTo("/stock-adjustment");
+            return;
+        }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
+    }
+}

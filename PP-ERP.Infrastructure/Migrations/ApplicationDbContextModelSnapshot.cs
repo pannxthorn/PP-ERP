@@ -1513,6 +1513,297 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.ToTable("ROLE_PERMISSION", (string)null);
                 });
 
+            modelBuilder.Entity("PP_ERP.Domain.Entities.STOCK_ADJUSTMENT", b =>
+                {
+                    b.Property<int>("STOCK_ADJUSTMENT_ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("STOCK_ADJUSTMENT_ID"));
+
+                    b.Property<int?>("APPROVED_BY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("APPROVED_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("BRANCH_ID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("COMPANY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CREATED_BY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CREATED_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DOCUMENT_STATUS_CODE")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("DOCUMENT_STATUS_ID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DOCUMENT_STATUS_NAME")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("DOCUMENT_STATUS_REASON")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<bool>("IS_ACTIVE")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IS_DELETE")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LAST_UPDATE_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LAST_UPDATE_ID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("REMARK")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid>("ROW_UN")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
+                    b.Property<DateTime>("STOCK_ADJUSTMENT_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("STOCK_ADJUSTMENT_NO")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("STOCK_ADJUSTMENT_ID");
+
+                    b.HasIndex("BRANCH_ID");
+
+                    b.HasIndex("DOCUMENT_STATUS_ID");
+
+                    b.HasIndex("COMPANY_ID", "BRANCH_ID", "STOCK_ADJUSTMENT_NO")
+                        .IsUnique();
+
+                    b.ToTable("STOCK_ADJUSTMENT", (string)null);
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.STOCK_ADJUSTMENT_LINE", b =>
+                {
+                    b.Property<int>("STOCK_ADJUSTMENT_LINE_ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("STOCK_ADJUSTMENT_LINE_ID"));
+
+                    b.Property<string>("ADJUST_TYPE")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<decimal>("AMOUNT")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("CREATED_BY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CREATED_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IS_ACTIVE")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IS_DELETE")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LAST_UPDATE_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LAST_UPDATE_ID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LINE_NO")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PRODUCT_CODE")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("PRODUCT_ID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PRODUCT_NAME")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal>("QTY")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("REMARK")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("ROW_UN")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
+                    b.Property<int>("STOCK_ADJUSTMENT_ID")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UNIT_COST")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("UOM_ID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UOM_NAME")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("STOCK_ADJUSTMENT_LINE_ID");
+
+                    b.HasIndex("PRODUCT_ID");
+
+                    b.HasIndex("STOCK_ADJUSTMENT_ID");
+
+                    b.HasIndex("UOM_ID");
+
+                    b.ToTable("STOCK_ADJUSTMENT_LINE", (string)null);
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.STOCK_COST_ALLOCATION", b =>
+                {
+                    b.Property<int>("STOCK_COST_ALLOCATION_ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("STOCK_COST_ALLOCATION_ID"));
+
+                    b.Property<decimal>("COST_AMOUNT")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("CREATED_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("IN_TRANSACTION_ID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OUT_TRANSACTION_ID")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("QTY")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("UNIT_COST")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("STOCK_COST_ALLOCATION_ID");
+
+                    b.HasIndex("IN_TRANSACTION_ID");
+
+                    b.HasIndex("OUT_TRANSACTION_ID");
+
+                    b.ToTable("STOCK_COST_ALLOCATION", (string)null);
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.STOCK_TRANSACTION", b =>
+                {
+                    b.Property<int>("STOCK_TRANSACTION_ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("STOCK_TRANSACTION_ID"));
+
+                    b.Property<int>("BRANCH_ID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("COMPANY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("COST_AMOUNT")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("CREATED_BY_ID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CREATED_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DOCUMENT_ID")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DOCUMENT_LINE_ID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DOCUMENT_NO")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("DOCUMENT_TYPE")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("IS_ACTIVE")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IS_DELETE")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LAST_UPDATE_DATE")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LAST_UPDATE_ID")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PRODUCT_ID")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("QTY_IN")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("QTY_OUT")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("QTY_REMAINING")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("REMARK")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("ROW_UN")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasDefaultValueSql("NEWID()");
+
+                    b.Property<DateTime>("TRANSACTION_DATE")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("UNIT_COST")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("STOCK_TRANSACTION_ID");
+
+                    b.HasIndex("BRANCH_ID");
+
+                    b.HasIndex("PRODUCT_ID");
+
+                    b.HasIndex("DOCUMENT_TYPE", "DOCUMENT_ID");
+
+                    b.HasIndex("COMPANY_ID", "BRANCH_ID", "PRODUCT_ID", "TRANSACTION_DATE", "STOCK_TRANSACTION_ID");
+
+                    b.ToTable("STOCK_TRANSACTION", (string)null);
+                });
+
             modelBuilder.Entity("PP_ERP.Domain.Entities.SYS_USER", b =>
                 {
                     b.Property<int>("USER_ID")
@@ -2092,6 +2383,105 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.Navigation("ROLE");
                 });
 
+            modelBuilder.Entity("PP_ERP.Domain.Entities.STOCK_ADJUSTMENT", b =>
+                {
+                    b.HasOne("PP_ERP.Domain.Entities.BRANCH", "BRANCH")
+                        .WithMany()
+                        .HasForeignKey("BRANCH_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PP_ERP.Domain.Entities.COMPANY", "COMPANY")
+                        .WithMany()
+                        .HasForeignKey("COMPANY_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PP_ERP.Domain.Entities.FLEX_ITEM", "DOCUMENT_STATUS")
+                        .WithMany()
+                        .HasForeignKey("DOCUMENT_STATUS_ID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("BRANCH");
+
+                    b.Navigation("COMPANY");
+
+                    b.Navigation("DOCUMENT_STATUS");
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.STOCK_ADJUSTMENT_LINE", b =>
+                {
+                    b.HasOne("PP_ERP.Domain.Entities.PRODUCT", "PRODUCT")
+                        .WithMany()
+                        .HasForeignKey("PRODUCT_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PP_ERP.Domain.Entities.STOCK_ADJUSTMENT", "STOCK_ADJUSTMENT")
+                        .WithMany("LINES")
+                        .HasForeignKey("STOCK_ADJUSTMENT_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PP_ERP.Domain.Entities.UOM", "UOM")
+                        .WithMany()
+                        .HasForeignKey("UOM_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PRODUCT");
+
+                    b.Navigation("STOCK_ADJUSTMENT");
+
+                    b.Navigation("UOM");
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.STOCK_COST_ALLOCATION", b =>
+                {
+                    b.HasOne("PP_ERP.Domain.Entities.STOCK_TRANSACTION", "IN_TRANSACTION")
+                        .WithMany()
+                        .HasForeignKey("IN_TRANSACTION_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PP_ERP.Domain.Entities.STOCK_TRANSACTION", "OUT_TRANSACTION")
+                        .WithMany()
+                        .HasForeignKey("OUT_TRANSACTION_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("IN_TRANSACTION");
+
+                    b.Navigation("OUT_TRANSACTION");
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.STOCK_TRANSACTION", b =>
+                {
+                    b.HasOne("PP_ERP.Domain.Entities.BRANCH", "BRANCH")
+                        .WithMany()
+                        .HasForeignKey("BRANCH_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PP_ERP.Domain.Entities.COMPANY", "COMPANY")
+                        .WithMany()
+                        .HasForeignKey("COMPANY_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PP_ERP.Domain.Entities.PRODUCT", "PRODUCT")
+                        .WithMany()
+                        .HasForeignKey("PRODUCT_ID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BRANCH");
+
+                    b.Navigation("COMPANY");
+
+                    b.Navigation("PRODUCT");
+                });
+
             modelBuilder.Entity("PP_ERP.Domain.Entities.SYS_USER", b =>
                 {
                     b.HasOne("PP_ERP.Domain.Entities.BRANCH", "BRANCH")
@@ -2180,6 +2570,11 @@ namespace PP_ERP.Infrastructure.Migrations
                     b.Navigation("ROLE_PERMISSIONS");
 
                     b.Navigation("USER_ROLES");
+                });
+
+            modelBuilder.Entity("PP_ERP.Domain.Entities.STOCK_ADJUSTMENT", b =>
+                {
+                    b.Navigation("LINES");
                 });
 #pragma warning restore 612, 618
         }

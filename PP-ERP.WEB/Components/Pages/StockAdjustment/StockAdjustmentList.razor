@@ -1,0 +1,77 @@
+@page "/stock-adjustment"
+@using PP_ERP.DTO.Inventory
+@using PP_ERP.WEB.Services.Inventory
+@using PP_ERP.WEB.Services.Ui
+@inject StockAdjustmentService StockAdjustmentService
+@inject ToastService Toast
+
+<ListPage TValue="RESULT_STOCK_ADJUSTMENT_DTO"
+          DataSource="@DataSource"
+          Title="ใบปรับปรุงสต็อก"
+          Breadcrumb="คลังสินค้า > ใบปรับปรุงสต็อก"
+          CreateUrl="/stock-adjustment/create"
+          CreateText="ปรับปรุงสต็อก"
+          IsLoading="@IsLoading"
+          ViewUrl="@(x => $"/stock-adjustment/{x.STOCK_ADJUSTMENT_ID}")"
+          EditUrl="@(x => $"/stock-adjustment/{x.STOCK_ADJUSTMENT_ID}/edit")"
+          CanEdit="@(x => x.DOCUMENT_STATUS_CODE == "DRAFT")"
+          CanDelete="@(x => x.DOCUMENT_STATUS_CODE == "DRAFT")"
+          ItemName="@(x => x.STOCK_ADJUSTMENT_NO)"
+          OnDelete="@((RESULT_STOCK_ADJUSTMENT_DTO x) => _handleDelete(x))">
+    <Columns>
+        <GridColumn Field="@nameof(RESULT_STOCK_ADJUSTMENT_DTO.STOCK_ADJUSTMENT_NO)" HeaderText="เลขที่" Width="150">
+            <Template>
+                @{
+                    var item = (context as RESULT_STOCK_ADJUSTMENT_DTO);
+                    if (item != null)
+                    {
+                        <a class="pp-link" href="/stock-adjustment/@item.STOCK_ADJUSTMENT_ID">@item.STOCK_ADJUSTMENT_NO</a>
+                    }
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_STOCK_ADJUSTMENT_DTO.STOCK_ADJUSTMENT_DATE)" HeaderText="วันที่" Width="120">
+            <Template>@ThaiDate.Short((context as RESULT_STOCK_ADJUSTMENT_DTO)?.STOCK_ADJUSTMENT_DATE)</Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_STOCK_ADJUSTMENT_DTO.REMARK)" HeaderText="หมายเหตุ" Width="260"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_STOCK_ADJUSTMENT_DTO.LINE_COUNT)" HeaderText="จำนวนรายการ" Width="120" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Right"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_STOCK_ADJUSTMENT_DTO.TOTAL_IN_AMOUNT)" HeaderText="มูลค่ารับเข้า" Width="140" Format="N2" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Right"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_STOCK_ADJUSTMENT_DTO.DOCUMENT_STATUS_CODE)" HeaderText="สถานะ" Width="120" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Center">
+            <Template><StatusBadge Status="@((context as RESULT_STOCK_ADJUSTMENT_DTO)?.DOCUMENT_STATUS_CODE)" /></Template>
+        </GridColumn>
+    </Columns>
+</ListPage>
+
+@code
+{
+    public List<RESULT_STOCK_ADJUSTMENT_DTO> DataSource { get; set; } = new();
+    public bool IsLoading { get; set; } = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = true;
+        var response = await StockAdjustmentService.GetAll();
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            DataSource = response.DATA;
+        }
+        else
+        {
+            Toast.Error("โหลดใบปรับปรุงสต็อกไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        }
+        IsLoading = false;
+    }
+
+    private async Task _handleDelete(RESULT_STOCK_ADJUSTMENT_DTO item)
+    {
+        var response = await StockAdjustmentService.Remove(item.STOCK_ADJUSTMENT_ID);
+        if (response.IS_SUCCESS)
+        {
+            DataSource = DataSource.Where(x => x.STOCK_ADJUSTMENT_ID != item.STOCK_ADJUSTMENT_ID).ToList();
+            Toast.Success("ลบแล้ว", item.STOCK_ADJUSTMENT_NO);
+            return;
+        }
+
+        Toast.Error("ลบไม่สำเร็จ", await ApiError.DescribeAsync(response));
+    }
+}

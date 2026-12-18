@@ -49,6 +49,7 @@ namespace PP_ERP.DTO.DocumentRunning
         public const string QT = "QT";
         public const string IV = "IV";
         public const string RC = "RC";
+        public const string ADJ = "ADJ";
 
         public const string DefaultDocumentFormat = "{PREFIX}{YY}{MM}-{RUNNING}";
         public const string DefaultMasterFormat = "{PREFIX}{RUNNING}";
@@ -67,6 +68,7 @@ namespace PP_ERP.DTO.DocumentRunning
             Document(QT, "ใบเสนอราคา (QT)", "Sales"),
             Document(IV, "ใบแจ้งหนี้ (IV)", "Sales"),
             Document(RC, "ใบเสร็จรับเงิน (RC)", "Sales"),
+            Document(ADJ, "ใบปรับปรุงสต็อก (ADJ)", "Inventory"),
         };
 
         public static DOCUMENT_RUNNING_TYPE_DTO? Find(string? documentType) =>

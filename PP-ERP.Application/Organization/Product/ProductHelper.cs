@@ -64,6 +64,26 @@ namespace PP_ERP.Application.Organization.Product
                        || await unitOfWork.GoodsReceiptLine.AnyAsync(x => x.PRODUCT_ID == id && !x.IS_DELETE && !x.GOODS_RECEIPT.IS_DELETE);
             if (used)
                 throw new ConflictException("ลบสินค้าไม่ได้ เพราะมีเอกสารจัดซื้อใช้งานอยู่ (ปิดใช้งานแทนได้)");
+
+            var usedInStock = await unitOfWork.StockAdjustmentLine.AnyAsync(x => x.PRODUCT_ID == id && !x.IS_DELETE && !x.STOCK_ADJUSTMENT.IS_DELETE)
+                              || await unitOfWork.StockTransaction.AnyAsync(x => x.PRODUCT_ID == id && !x.IS_DELETE);
+            if (usedInStock)
+                throw new ConflictException("ลบสินค้าไม่ได้ เพราะมีรายการสต็อกหรือใบปรับปรุงสต็อกใช้งานอยู่ (ปิดใช้งานแทนได้)");
+        }
+
+        /// <summary>
+        /// สินค้าที่มีความเคลื่อนไหวสต็อกแล้ว เปลี่ยนหน่วยนับหรือเลิกติดตามสต็อกไม่ได้ (จำนวนและต้นทุนเดิมจะผิด)
+        /// </summary>
+        public static async Task EnsureStockSettingsUnchangedAsync(IUnitOfWork unitOfWork, PRODUCT entity, PARAM_PRODUCT_DTO data)
+        {
+            if (entity.UOM_ID == data.UOM_ID && entity.IS_STOCK_ITEM == data.IS_STOCK_ITEM) return;
+
+            var hasStock = await unitOfWork.StockTransaction.AnyAsync(x => x.PRODUCT_ID == entity.PRODUCT_ID && !x.IS_DELETE);
+            if (!hasStock) return;
+
+            if (entity.UOM_ID != data.UOM_ID)
+                throw new ConflictException("เปลี่ยนหน่วยนับไม่ได้ เพราะสินค้านี้มีความเคลื่อนไหวสต็อกแล้ว");
+            throw new ConflictException("เลิกติดตามสต็อกไม่ได้ เพราะสินค้านี้มีความเคลื่อนไหวสต็อกแล้ว");
         }
 
         public static void Apply(PRODUCT entity, PARAM_PRODUCT_DTO data)

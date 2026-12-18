@@ -27,6 +27,7 @@ namespace PP_ERP.Infrastructure
             services.AddScoped<IBlobStorageService, BlobStorageService>();
             services.AddScoped<IImageProcessingService, ImageProcessingService>();
             services.AddScoped<IDocumentNumberService, DocumentNumberService>();
+            services.AddScoped<IInventoryService, InventoryService>();
 
             // Auth
             services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
