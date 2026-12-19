@@ -32,6 +32,7 @@ namespace PP_ERP.Application.Organization.Product
                 data.PRODUCT_CODE = entity.PRODUCT_CODE;
 
             await ProductHelper.ValidateAsync(_unitOfWork, data, request.PRODUCT_ID);
+            await ProductHelper.EnsureStockSettingsUnchangedAsync(_unitOfWork, entity, data);
 
             ProductHelper.Apply(entity, data);
             entity.LAST_UPDATE_ID = _currentUser.USER_ID;

@@ -1,0 +1,98 @@
+@page "/stock"
+@using PP_ERP.DTO.Inventory
+@using PP_ERP.WEB.Services.Inventory
+@using PP_ERP.WEB.Services.Ui
+@inject StockService StockService
+@inject ToastService Toast
+
+<ListPage TValue="RESULT_STOCK_BALANCE_DTO"
+          DataSource="@_rows"
+          Title="สต็อกคงเหลือ"
+          Breadcrumb="คลังสินค้า > สต็อกคงเหลือ"
+          ListTitle="สินค้าที่ติดตามสต็อก"
+          IsLoading="@IsLoading"
+          ViewUrl="@(x => $"/stock/{x.PRODUCT_ID}")"
+          EmptyText="ยังไม่มีสินค้าที่ตั้งให้ติดตามสต็อก">
+    <HeaderActions>
+        <a href="/stock-adjustment/create" class="btn btn-light">ปรับปรุงสต็อก</a>
+    </HeaderActions>
+    <ToolbarContent>
+        <span class="pp-chip">มูลค่าคงเหลือรวม <strong>@_totalAmount.ToString("N2")</strong></span>
+        <span class="pp-chip">มีของ <strong>@_inStockCount.ToString("N0")</strong> · หมด <strong>@_outOfStockCount.ToString("N0")</strong></span>
+        <label class="pp-chip pp-chip-toggle">
+            <input type="checkbox" class="form-check-input" checked="@_onlyInStock" @onchange="_toggleOnlyInStock" />
+            เฉพาะที่มีของ
+        </label>
+    </ToolbarContent>
+    <Columns>
+        <GridColumn Field="@nameof(RESULT_STOCK_BALANCE_DTO.PRODUCT_CODE)" HeaderText="รหัสสินค้า" Width="130"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_STOCK_BALANCE_DTO.PRODUCT_NAME)" HeaderText="ชื่อสินค้า" Width="240">
+            <Template>
+                @{
+                    var item = context as RESULT_STOCK_BALANCE_DTO;
+                    if (item != null)
+                    {
+                        <a class="pp-link" href="/stock/@item.PRODUCT_ID">@item.PRODUCT_NAME</a>
+                        @if (!item.IS_ACTIVE)
+                        {
+                            <span class="pp-badge pp-badge-warning ms-2">ปิดใช้งาน</span>
+                        }
+                    }
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_STOCK_BALANCE_DTO.UOM_NAME)" HeaderText="หน่วย" Width="90"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_STOCK_BALANCE_DTO.QTY_ON_HAND)" HeaderText="คงเหลือ" Width="120" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Right">
+            <Template>
+                @{
+                    var item = context as RESULT_STOCK_BALANCE_DTO;
+                    if (item != null)
+                    {
+                        <span class="@(item.QTY_ON_HAND <= 0 ? "pp-doc-muted" : "fw-semibold")">@item.QTY_ON_HAND.ToString("N2")</span>
+                    }
+                }
+            </Template>
+        </GridColumn>
+        <GridColumn Field="@nameof(RESULT_STOCK_BALANCE_DTO.AVG_UNIT_COST)" HeaderText="ต้นทุนเฉลี่ย/หน่วย" Width="150" Format="N4" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Right"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_STOCK_BALANCE_DTO.COST_AMOUNT)" HeaderText="มูลค่าคงเหลือ" Width="150" Format="N2" TextAlign="Syncfusion.Blazor.Grids.TextAlign.Right"></GridColumn>
+        <GridColumn Field="@nameof(RESULT_STOCK_BALANCE_DTO.LAST_TRANSACTION_DATE)" HeaderText="เคลื่อนไหวล่าสุด" Width="140">
+            <Template>@ThaiDate.Short((context as RESULT_STOCK_BALANCE_DTO)?.LAST_TRANSACTION_DATE)</Template>
+        </GridColumn>
+    </Columns>
+</ListPage>
+
+@code
+{
+    private List<RESULT_STOCK_BALANCE_DTO> _all = new();
+    private List<RESULT_STOCK_BALANCE_DTO> _rows = new();
+    private bool _onlyInStock;
+    public bool IsLoading { get; set; } = true;
+
+    private decimal _totalAmount => _all.Sum(x => x.COST_AMOUNT);
+    private int _inStockCount => _all.Count(x => x.QTY_ON_HAND > 0);
+    private int _outOfStockCount => _all.Count(x => x.QTY_ON_HAND <= 0);
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = true;
+        var response = await StockService.GetBalance();
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            _all = response.DATA;
+            _apply();
+        }
+        else
+        {
+            Toast.Error("โหลดสต็อกคงเหลือไม่สำเร็จ", await ApiError.DescribeAsync(response));
+        }
+        IsLoading = false;
+    }
+
+    private void _toggleOnlyInStock(ChangeEventArgs e)
+    {
+        _onlyInStock = e.Value is bool b && b;
+        _apply();
+    }
+
+    private void _apply() => _rows = _onlyInStock ? _all.Where(x => x.QTY_ON_HAND != 0).ToList() : _all.ToList();
+}

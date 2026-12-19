@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using PP_ERP.Application.Common;
 using PP_ERP.Application.Exceptions;
+using PP_ERP.Application.Interfaces;
 using PP_ERP.Application.Organization.Purchase;
 using PP_ERP.Application.UnitOfWork;
 using PP_ERP.Domain.Entities;
@@ -183,6 +184,37 @@ namespace PP_ERP.Application.Organization.GoodsReceipt
 
             entity.LAST_UPDATE_ID = userId;
             entity.LAST_UPDATE_DATE = DateTime.Now;
+        }
+
+        /// <summary>
+        /// รายการรับเข้าสต็อกของใบรับสินค้า: ต้นทุน = มูลค่ารายการ x (ยอดก่อน VAT / ยอดรวมสินค้า)
+        /// คือกระจายส่วนลดท้ายบิลตามสัดส่วน และไม่รวม VAT (ทั้งแบบแยกและรวม VAT)
+        /// </summary>
+        public static StockPosting BuildStockPosting(GOODS_RECEIPT entity, int userId)
+        {
+            var factor = entity.SUB_TOTAL == 0 ? 0m : entity.PRICE_BEFORE_VAT / entity.SUB_TOTAL;
+            return new StockPosting
+            {
+                DocumentType = DocumentTypes.GoodsReceipt,
+                DocumentId = entity.GOODS_RECEIPT_ID,
+                DocumentNo = entity.GOODS_RECEIPT_NO,
+                CompanyId = entity.COMPANY_ID,
+                BranchId = entity.BRANCH_ID,
+                DocumentDate = entity.GOODS_RECEIPT_DATE,
+                UserId = userId,
+                Lines = entity.LINES
+                    .Where(l => !l.IS_DELETE && l.QTY > 0)
+                    .OrderBy(l => l.LINE_NO)
+                    .Select(l => new StockPostingLine
+                    {
+                        DocumentLineId = l.GOODS_RECEIPT_LINE_ID,
+                        ProductId = l.PRODUCT_ID,
+                        QtyIn = l.QTY,
+                        CostAmount = l.AMOUNT * factor,
+                        Remark = entity.VENDOR_FULLNAME
+                    })
+                    .ToList()
+            };
         }
     }
 }

@@ -29,6 +29,7 @@ namespace PP_ERP.DTO.Permission
             new(PermissionModules.RECEIPT, "ใบเสร็จรับเงิน", "ขาย", PermissionActions.DOCUMENT),
 
             new(PermissionModules.INVENTORY, "สต็อกสินค้า", "คลังสินค้า", PermissionActions.VIEW_ONLY),
+            new(PermissionModules.STOCK_ADJUSTMENT, "ใบปรับปรุงสต็อก", "คลังสินค้า", PermissionActions.DOCUMENT),
             new(PermissionModules.REPORT, "รายงาน", "รายงาน", PermissionActions.VIEW_ONLY),
         };
 

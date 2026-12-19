@@ -1,0 +1,211 @@
+@page "/stock/{ProductId:int}"
+@using PP_ERP.DTO.Inventory
+@using PP_ERP.WEB.Services.Inventory
+@using PP_ERP.WEB.Services.Ui
+@using Syncfusion.Blazor.Calendars
+@inject StockService StockService
+@inject NavigationManager Navigation
+@inject ToastService Toast
+
+<div class="pp-page-header">
+    <div>
+        <h1 class="pp-page-title">บัตรสต็อก @(_card?.BALANCE.PRODUCT_NAME)</h1>
+        <div class="pp-breadcrumb">คลังสินค้า > สต็อกคงเหลือ > @(_card?.BALANCE.PRODUCT_CODE ?? "...")</div>
+    </div>
+    <div class="pp-page-actions">
+        <a href="/stock" class="btn btn-light">กลับ</a>
+        <a href="/stock-adjustment/create" class="btn btn-teal">ปรับปรุงสต็อก</a>
+    </div>
+</div>
+
+@if (_loading && _card == null)
+{
+    <div class="pp-card"><div class="pp-card-body"><div class="pp-skeleton pp-skeleton-table"></div></div></div>
+}
+else if (_card != null)
+{
+    var b = _card.BALANCE;
+    <div class="row g-3 mb-1">
+        <div class="col-xl-4 col-md-6">
+            <StatCard Label="@($"คงเหลือ ({b.UOM_NAME})")" Value="@b.QTY_ON_HAND.ToString("N2")" Variant="navy" />
+        </div>
+        <div class="col-xl-4 col-md-6">
+            <StatCard Label="มูลค่าคงเหลือ (ต้นทุน FIFO)" Value="@b.COST_AMOUNT.ToString("N2")" Variant="blue" />
+        </div>
+        <div class="col-xl-4 col-md-6">
+            <StatCard Label="ต้นทุนเฉลี่ยของที่เหลือ/หน่วย" Value="@b.AVG_UNIT_COST.ToString("N4")" Variant="teal" />
+        </div>
+    </div>
+
+    <div class="pp-card mt-3">
+        <div class="pp-card-header">
+            <div class="pp-card-title">ชั้นต้นทุน FIFO ที่ยังเหลือ</div>
+            <div class="pp-card-toolbar"><span class="pp-doc-muted">ตัดออกจากชั้นบนสุด (รับเข้าก่อน) ก่อนเสมอ</span></div>
+        </div>
+        <div class="pp-card-body">
+            <div class="pp-doc-lines-wrap">
+                <table class="pp-doc-lines">
+                    <thead>
+                        <tr>
+                            <th class="col-no">ลำดับ</th>
+                            <th>วันที่รับเข้า</th>
+                            <th>เอกสาร</th>
+                            <th class="col-num">รับเข้า</th>
+                            <th class="col-num">คงเหลือในชั้น</th>
+                            <th class="col-num">ต้นทุน/หน่วย</th>
+                            <th class="col-num">มูลค่าคงเหลือ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (_card.LAYERS.Count == 0)
+                        {
+                            <tr class="pp-doc-lines-empty"><td colspan="7">ไม่มีของคงเหลือ</td></tr>
+                        }
+                        @for (var i = 0; i < _card.LAYERS.Count; i++)
+                        {
+                            var layer = _card.LAYERS[i];
+                            var pct = layer.QTY_IN == 0 ? 0 : (int)Math.Round(layer.QTY_REMAINING * 100 / layer.QTY_IN);
+                            <tr>
+                                <td class="col-no">@(i + 1)</td>
+                                <td class="pp-nowrap">@ThaiDate.Short(layer.TRANSACTION_DATE)</td>
+                                <td>@_docLink(layer.DOCUMENT_TYPE, layer.DOCUMENT_ID, layer.DOCUMENT_NO)</td>
+                                <td class="col-num">@layer.QTY_IN.ToString("N2")</td>
+                                <td class="col-num">
+                                    @layer.QTY_REMAINING.ToString("N2")
+                                    <div class="pp-layer-bar" title="เหลือ @pct%"><span style="width:@(pct)%"></span></div>
+                                </td>
+                                <td class="col-num">@layer.UNIT_COST.ToString("N4")</td>
+                                <td class="col-num pp-doc-amount">@layer.REMAINING_AMOUNT.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="pp-card">
+        <div class="pp-card-header">
+            <div class="pp-card-title">ความเคลื่อนไหว</div>
+            <div class="pp-card-toolbar pp-stock-filter">
+                <SfDatePicker TValue="DateTime?" @bind-Value="_from" Format="dd/MM/yyyy" Placeholder="ตั้งแต่วันที่" />
+                <SfDatePicker TValue="DateTime?" @bind-Value="_to" Format="dd/MM/yyyy" Placeholder="ถึงวันที่" />
+                <button class="btn btn-primary btn-sm" @onclick="_load">แสดง</button>
+                @if (_from != null || _to != null)
+                {
+                    <button class="btn btn-light btn-sm" @onclick="_clearFilter">ทั้งหมด</button>
+                }
+            </div>
+        </div>
+        <div class="pp-card-body">
+            <div class="pp-doc-lines-wrap">
+                <table class="pp-doc-lines">
+                    <thead>
+                        <tr>
+                            <th>วันที่</th>
+                            <th>เอกสาร</th>
+                            <th class="col-num">รับเข้า</th>
+                            <th class="col-num">ตัดออก</th>
+                            <th class="col-num">ต้นทุน/หน่วย</th>
+                            <th class="col-num">มูลค่า</th>
+                            <th class="col-num">คงเหลือ</th>
+                            <th class="col-num">มูลค่าคงเหลือ</th>
+                            <th class="col-remark">หมายเหตุ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (_card.DATE_FROM != null)
+                        {
+                            <tr>
+                                <td class="pp-nowrap">@ThaiDate.Short(_card.DATE_FROM)</td>
+                                <td colspan="5" class="pp-doc-muted">ยอดยกมา</td>
+                                <td class="col-num">@_card.OPENING_QTY.ToString("N2")</td>
+                                <td class="col-num">@_card.OPENING_AMOUNT.ToString("N2")</td>
+                                <td></td>
+                            </tr>
+                        }
+                        @if (_card.MOVEMENTS.Count == 0)
+                        {
+                            <tr class="pp-doc-lines-empty"><td colspan="9">ไม่มีความเคลื่อนไหวในช่วงนี้</td></tr>
+                        }
+                        @foreach (var m in _card.MOVEMENTS)
+                        {
+                            <tr>
+                                <td class="pp-nowrap">@ThaiDate.Short(m.TRANSACTION_DATE)</td>
+                                <td class="pp-nowrap">
+                                    @_docLink(m.DOCUMENT_TYPE, m.DOCUMENT_ID, m.DOCUMENT_NO)
+                                    <span class="pp-fifo-alloc">@StockDocumentTypes.Name(m.DOCUMENT_TYPE)</span>
+                                </td>
+                                <td class="col-num">@if (m.QTY_IN > 0) { <span class="pp-qty-in">+@m.QTY_IN.ToString("N2")</span> }</td>
+                                <td class="col-num">
+                                    @if (m.QTY_OUT > 0)
+                                    {
+                                        <span class="pp-qty-out">-@m.QTY_OUT.ToString("N2")</span>
+                                        @foreach (var a in m.ALLOCATIONS)
+                                        {
+                                            <span class="pp-fifo-alloc">จาก @a.IN_DOCUMENT_NO @a.QTY.ToString("N2") x @a.UNIT_COST.ToString("N2")</span>
+                                        }
+                                    }
+                                </td>
+                                <td class="col-num">@m.UNIT_COST.ToString("N4")</td>
+                                <td class="col-num">@m.COST_AMOUNT.ToString("N2")</td>
+                                <td class="col-num fw-semibold">@m.BALANCE_QTY.ToString("N2")</td>
+                                <td class="col-num pp-doc-amount">@m.BALANCE_AMOUNT.ToString("N2")</td>
+                                <td class="col-remark">@m.REMARK</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+@code
+{
+    [Parameter] public int ProductId { get; set; }
+
+    private RESULT_STOCK_CARD_DTO? _card;
+    private DateTime? _from;
+    private DateTime? _to;
+    private bool _loading = true;
+
+    protected override async Task OnParametersSetAsync() => await _load();
+
+    private async Task _load()
+    {
+        _loading = true;
+        var response = await StockService.GetCard(ProductId, _from, _to);
+        if (response.IS_SUCCESS && response.DATA != null)
+        {
+            _card = response.DATA;
+        }
+        else
+        {
+            Toast.Error("เปิดบัตรสต็อกไม่ได้", await ApiError.DescribeAsync(response));
+        }
+        _loading = false;
+    }
+
+    private async Task _clearFilter()
+    {
+        _from = null;
+        _to = null;
+        await _load();
+    }
+
+    private static RenderFragment _docLink(string? type, int id, string? no) => builder =>
+    {
+        var url = StockDocumentTypes.Url(type, id);
+        if (url == null)
+        {
+            builder.AddContent(0, no);
+            return;
+        }
+        builder.OpenElement(1, "a");
+        builder.AddAttribute(2, "class", "pp-link");
+        builder.AddAttribute(3, "href", url);
+        builder.AddContent(4, no);
+        builder.CloseElement();
+    };
+}

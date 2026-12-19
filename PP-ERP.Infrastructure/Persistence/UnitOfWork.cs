@@ -44,6 +44,10 @@ namespace PP_ERP.Infrastructure.Persistence
         private IRepositories<PURCHASE_ORDER_LINE> _purchaseOrderLine;
         private IRepositories<GOODS_RECEIPT> _goodsReceipt;
         private IRepositories<GOODS_RECEIPT_LINE> _goodsReceiptLine;
+        private IRepositories<STOCK_TRANSACTION>? _stockTransaction;
+        private IRepositories<STOCK_COST_ALLOCATION>? _stockCostAllocation;
+        private IRepositories<STOCK_ADJUSTMENT>? _stockAdjustment;
+        private IRepositories<STOCK_ADJUSTMENT_LINE>? _stockAdjustmentLine;
 
         #endregion [Repository instances]
 
@@ -156,6 +160,25 @@ namespace PP_ERP.Infrastructure.Persistence
         public IRepositories<GOODS_RECEIPT_LINE> GoodsReceiptLine
         {
             get { return _goodsReceiptLine ??= new Repositories<GOODS_RECEIPT_LINE>(_context); }
+        }
+        public IRepositories<STOCK_TRANSACTION> StockTransaction
+        {
+            get { return _stockTransaction ??= new Repositories<STOCK_TRANSACTION>(_context); }
+        }
+
+        public IRepositories<STOCK_COST_ALLOCATION> StockCostAllocation
+        {
+            get { return _stockCostAllocation ??= new Repositories<STOCK_COST_ALLOCATION>(_context); }
+        }
+
+        public IRepositories<STOCK_ADJUSTMENT> StockAdjustment
+        {
+            get { return _stockAdjustment ??= new Repositories<STOCK_ADJUSTMENT>(_context); }
+        }
+
+        public IRepositories<STOCK_ADJUSTMENT_LINE> StockAdjustmentLine
+        {
+            get { return _stockAdjustmentLine ??= new Repositories<STOCK_ADJUSTMENT_LINE>(_context); }
         }
         #endregion [Repository Properties]
 

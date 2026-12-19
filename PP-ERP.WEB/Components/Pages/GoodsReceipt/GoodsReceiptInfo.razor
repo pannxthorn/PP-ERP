@@ -399,7 +399,7 @@
     private async Task _handleApprove()
     {
         if (Result == null) return;
-        if (!await Confirm.ConfirmAsync("ยืนยันรับสินค้า", $"ต้องการอนุมัติใบรับสินค้า {Result.GOODS_RECEIPT_NO} ใช่ไหม หลังอนุมัติถือว่ารับสินค้าเข้าแล้วและแก้ไขไม่ได้", "อนุมัติ"))
+        if (!await Confirm.ConfirmAsync("ยืนยันรับสินค้า", $"ต้องการอนุมัติใบรับสินค้า {Result.GOODS_RECEIPT_NO} ใช่ไหม หลังอนุมัติสินค้าจะเข้าสต็อกพร้อมต้นทุน และแก้ไขไม่ได้", "อนุมัติ"))
             return;
 
         await _applyAction(GoodsReceiptService.Approve(Result.GOODS_RECEIPT_ID), "อนุมัติรับสินค้าแล้ว");
@@ -409,7 +409,7 @@
     {
         if (Result == null) return;
         var reason = await Confirm.PromptReasonAsync("ยกเลิกใบรับสินค้า",
-            $"ต้องการยกเลิกใบรับสินค้า {Result.GOODS_RECEIPT_NO} ใช่ไหม จำนวนที่รับแล้วในใบสั่งซื้อจะคืนกลับ", "ยกเลิกเอกสาร", "เหตุผลที่ยกเลิก");
+            $"ต้องการยกเลิกใบรับสินค้า {Result.GOODS_RECEIPT_NO} ใช่ไหม จำนวนที่รับแล้วในใบสั่งซื้อจะคืนกลับ และถ้าอนุมัติแล้วสต็อกที่รับเข้าจะถูกถอยออก", "ยกเลิกเอกสาร", "เหตุผลที่ยกเลิก");
         if (reason == null) return;
 
         await _applyAction(GoodsReceiptService.Cancel(Result.GOODS_RECEIPT_ID, reason), "ยกเลิกแล้ว");

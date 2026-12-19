@@ -36,6 +36,10 @@ namespace PP_ERP.Infrastructure
         public DbSet<UOM> UOM { get; set; }
         public DbSet<PAYMENT_TERM> PAYMENT_TERM { get; set; }
         public DbSet<PRODUCT> PRODUCT { get; set; }
+        public DbSet<STOCK_TRANSACTION> STOCK_TRANSACTION { get; set; }
+        public DbSet<STOCK_COST_ALLOCATION> STOCK_COST_ALLOCATION { get; set; }
+        public DbSet<STOCK_ADJUSTMENT> STOCK_ADJUSTMENT { get; set; }
+        public DbSet<STOCK_ADJUSTMENT_LINE> STOCK_ADJUSTMENT_LINE { get; set; }
 
         #endregion [Entities]
 

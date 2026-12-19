@@ -35,6 +35,10 @@ namespace PP_ERP.Application.UnitOfWork
         IRepositories<PURCHASE_ORDER_LINE> PurchaseOrderLine { get; }
         IRepositories<GOODS_RECEIPT> GoodsReceipt { get; }
         IRepositories<GOODS_RECEIPT_LINE> GoodsReceiptLine { get; }
+        IRepositories<STOCK_TRANSACTION> StockTransaction { get; }
+        IRepositories<STOCK_COST_ALLOCATION> StockCostAllocation { get; }
+        IRepositories<STOCK_ADJUSTMENT> StockAdjustment { get; }
+        IRepositories<STOCK_ADJUSTMENT_LINE> StockAdjustmentLine { get; }
 
         #endregion [Repository]
 

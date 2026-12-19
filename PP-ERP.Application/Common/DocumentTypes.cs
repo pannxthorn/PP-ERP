@@ -14,6 +14,7 @@ namespace PP_ERP.Application.Common
         public const string Quotation = DocumentRunningCatalog.QT;
         public const string Invoice = DocumentRunningCatalog.IV;
         public const string Receipt = DocumentRunningCatalog.RC;
+        public const string StockAdjustment = DocumentRunningCatalog.ADJ;
 
         // Master data codes
         public const string Vendor = DocumentRunningCatalog.VENDOR;
